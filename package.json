@@ -1,0 +1,32 @@
+{
+  "name": "english-hujur-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "English Hujur Academy - ইংরেজি শেখার প্ল্যাটফর্ম (Next.js + Prisma + SQLite)",
+  "scripts": {
+    "dev": "node scripts/prepare-prisma.js && next dev",
+    "build": "node scripts/prepare-prisma.js && prisma generate && next build",
+    "start": "next start",
+    "postinstall": "node scripts/prepare-prisma.js && prisma generate",
+    "db:push": "node scripts/prepare-prisma.js && prisma db push",
+    "db:seed": "node scripts/prepare-prisma.js && node prisma/seed.js",
+    "db:studio": "node scripts/prepare-prisma.js && prisma studio"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "5.22.0",
+    "bcryptjs": "^2.4.3",
+    "jose": "^5.9.6",
+    "next": "14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "prisma": "5.22.0"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}

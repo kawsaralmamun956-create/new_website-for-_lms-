@@ -1,0 +1,24 @@
+{
+  "offerBundle": {
+    "marqueeEnabled": true,
+    "marqueeText": "স্পেশাল বান্ডেল অফার চলছে! ৩টি কোর্স ৳৩,০০০-এর বদলে এখন মাত্র ৳১,২০০ • এখনই এনরোল করুন →",
+    "popupEnabled": true,
+    "popupDelaySec": 3,
+    "popupHeading": "সীমিত সময়ের অফার!",
+    "popupBadge": "স্পেশাল বান্ডেল অফার",
+    "bundleSlug": "special-spoken-reading-bundle",
+    "bundleTitle": "বেসিক টু অ্যাডভান্সড স্পোকেন ও রিডিং বান্ডেল",
+    "bundleSubtitle": "শূন্য থেকে ইংরেজি রিডিং, দৈনন্দিন স্পোকেন এবং প্র্যাকটিস গাইড — এক বান্ডেলে সবকিছু আজীবনের জন্য।",
+    "bundlePrice": 1200,
+    "bundleOldPrice": 3000,
+    "bundleTimerHours": 48,
+    "bundleCta": "এনরোল করুন",
+    "bundleIncludes": [
+      "Special Spoken English — Batch-09 (Recorded, ২৮টি ক্লাস)",
+      "ইংলিশ রিডিং পারি না — রেকর্ডেড কোর্স (আজীবন অ্যাক্সেস)",
+      "ফেসবুক ও ইউটিউব ক্লাসের সকল PDF নোট একসাথে",
+      "৩০ দিনে ইংরেজি শেখার প্র্যাকটিক্যাল রুটিন PDF"
+    ]
+  },
+  "bundleEndTs": 1798037471909
+}

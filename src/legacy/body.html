@@ -1,0 +1,526 @@
+
+  <!-- Live Offer Countdown Timer Bar (Editable from Admin Panel) -->
+  <div id="offer-countdown-bar" class="offer-bar px-4 py-2.5 text-xs sm:text-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-white">
+      <span class="inline-flex items-center gap-2 font-bold">
+        <span class="px-2 py-0.5 rounded-full bg-brand-red text-[11px] font-bold">সীমিত অফার</span>
+        <span id="offer-bar-text">নতুন ব্যাচে ভর্তি চলছে! বিশেষ ছাড় শেষ হতে বাকি:</span>
+      </span>
+      <div class="inline-flex items-center gap-1.5" aria-label="অফার কাউন্টডাউন টাইমার">
+        <div class="offer-time-box"><span id="cd-hrs">23</span><span class="block text-[9px] font-normal opacity-90">ঘণ্টা</span></div>
+        <span class="font-bold">:</span>
+        <div class="offer-time-box"><span id="cd-min">59</span><span class="block text-[9px] font-normal opacity-90">মিনিট</span></div>
+        <span class="font-bold">:</span>
+        <div class="offer-time-box"><span id="cd-sec">59</span><span class="block text-[9px] font-normal opacity-90">সেকেন্ড</span></div>
+      </div>
+      <button type="button" onclick="openBundleOffer()" id="offer-bar-cta" class="px-3.5 py-1.5 rounded-full bg-brand-red hover:brightness-110 font-bold text-xs shadow transition">এখনই ভর্তি হোন</button>
+    </div>
+  </div>
+
+  <!-- Header (STRICTLY 5 main nav items — NO Blog) -->
+  <header class="glass-nav sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[64px] sm:h-[88px] flex items-center justify-between gap-2 sm:gap-4 w-full min-w-0">
+      <!-- Dynamic Logo (Editable from Admin Panel) -->
+      <button type="button" onclick="navigate('home')" class="flex items-center gap-2 sm:gap-3 text-left min-w-0 flex-1 md:flex-initial md:shrink-0 focus:outline-none">
+        <div id="site-logo-box" class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl icon-gloss flex items-center justify-center shrink-0 overflow-hidden">
+          <i data-lucide="graduation-cap" class="w-5 h-5 sm:w-6 sm:h-6 text-brand-blue"></i>
+        </div>
+        <div class="leading-tight min-w-0">
+          <div id="site-brand-name" class="text-slate-900 font-bold text-[15px] min-[390px]:text-[16px] sm:text-xl tracking-tight truncate">English Hujur Academy</div>
+          <div class="text-xs text-brand-muted hidden sm:block">সহজ ও বাস্তবভিত্তিক ইংরেজি শিক্ষা</div>
+        </div>
+      </button>
+
+      <!-- Desktop 5 Main Navigation (Thicker, glossy, prominent) -->
+      <nav aria-label="প্রধান নেভিগেশন" class="hidden md:flex items-center gap-1.5 bg-white/80 px-2.5 py-2 rounded-2xl border border-brand-border/80 shadow-sm">
+        <button type="button" data-nav="home" onclick="navigate('home')" class="nav-btn px-5 py-2.5 rounded-xl text-[16px] font-semibold border border-transparent text-slate-700 hover:text-brand-blue hover:bg-brand-surface/70 transition whitespace-nowrap">হোম</button>
+        <button type="button" data-nav="courses" onclick="navigate('courses')" class="nav-btn px-4 py-2.5 rounded-xl text-[15px] font-semibold border border-transparent text-slate-700 hover:text-brand-blue hover:bg-brand-surface/70 transition whitespace-nowrap">কোর্স</button>
+        <button type="button" data-nav="coaching" onclick="navigate('coaching')" class="nav-btn px-4 py-2.5 rounded-xl text-[15px] font-semibold border border-transparent text-slate-700 hover:text-brand-blue hover:bg-brand-surface/70 transition whitespace-nowrap">ওয়ান-টু-ওয়ান ভিআইপি</button>
+        <button type="button" data-nav="books" onclick="navigate('books')" class="nav-btn px-5 py-2.5 rounded-xl text-[16px] font-semibold border border-transparent text-slate-700 hover:text-brand-blue hover:bg-brand-surface/70 transition whitespace-nowrap">বুকস</button>
+        <button type="button" data-nav="pdf" onclick="navigate('pdf')" class="nav-btn px-5 py-2.5 rounded-xl text-[16px] font-semibold border border-transparent text-slate-700 hover:text-brand-blue hover:bg-brand-surface/70 transition whitespace-nowrap">পিডিএফ</button>
+        <button type="button" data-nav="free-resources" onclick="navigate('free-resources')" class="nav-btn px-5 py-2.5 rounded-xl text-[16px] font-semibold border border-transparent text-slate-700 hover:text-brand-blue hover:bg-brand-surface/70 transition whitespace-nowrap">ফ্রি রিসোর্স</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 pr-0.5">
+        <button type="button" onclick="navigate('cart')" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl btn-secondary flex items-center justify-center shrink-0" aria-label="শপিং কার্ট">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span id="cart-badge" class="hidden absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-5 px-1 rounded-full bg-brand-red text-white text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none">0</span>
+        </button>
+
+        <div id="auth-header-actions" class="hidden sm:flex items-center gap-2"></div>
+
+        <!-- Mobile Hamburger -->
+        <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl btn-secondary flex items-center justify-center shrink-0" aria-label="মেনু খুলুন">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Always-visible compact 6-link bar on small screens -->
+    <nav aria-label="মোবাইল নেভিগেশন" class="md:hidden border-t border-brand-border/80 bg-white/95 px-2 py-2 flex items-center justify-start sm:justify-between gap-1 overflow-x-auto no-scrollbar shadow-inner w-full max-w-full">
+      <button type="button" data-nav="home" onclick="navigate('home')" class="nav-btn shrink-0 px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-transparent text-brand-light whitespace-nowrap text-center">হোম</button>
+      <button type="button" data-nav="courses" onclick="navigate('courses')" class="nav-btn shrink-0 px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-transparent text-brand-light whitespace-nowrap text-center">কোর্স</button>
+      <button type="button" data-nav="coaching" onclick="navigate('coaching')" class="nav-btn shrink-0 px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-transparent text-brand-light whitespace-nowrap text-center">১-টু-১ ভিআইপি</button>
+      <button type="button" data-nav="books" onclick="navigate('books')" class="nav-btn shrink-0 px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-transparent text-brand-light whitespace-nowrap text-center">বুকস</button>
+      <button type="button" data-nav="pdf" onclick="navigate('pdf')" class="nav-btn shrink-0 px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-transparent text-brand-light whitespace-nowrap text-center">পিডিএফ</button>
+      <button type="button" data-nav="free-resources" onclick="navigate('free-resources')" class="nav-btn shrink-0 px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-transparent text-brand-light whitespace-nowrap text-center">ফ্রি রিসোর্স</button>
+    </nav>
+
+    <!-- Mobile Menu Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-brand-border bg-brand-navy/95 backdrop-blur-xl px-4 py-4 space-y-2">
+      <button type="button" data-nav="home" onclick="navigate('home'); toggleMobileMenu(false)" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-[15px] font-medium border border-transparent text-brand-light hover:bg-white/5 flex items-center gap-3"><i data-lucide="home" class="w-4 h-4 text-blue-400"></i>হোম</button>
+      <button type="button" data-nav="courses" onclick="navigate('courses'); toggleMobileMenu(false)" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-[15px] font-medium border border-transparent text-brand-light hover:bg-white/5 flex items-center gap-3"><i data-lucide="book-open" class="w-4 h-4 text-blue-400"></i>কোর্স</button>
+      <button type="button" data-nav="coaching" onclick="navigate('coaching'); toggleMobileMenu(false)" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-[15px] font-medium border border-transparent text-brand-light hover:bg-white/5 flex items-center gap-3"><i data-lucide="crown" class="w-4 h-4 text-blue-400"></i>ওয়ান-টু-ওয়ান ভিআইপি</button>
+      <button type="button" data-nav="books" onclick="navigate('books'); toggleMobileMenu(false)" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-[15px] font-medium border border-transparent text-brand-light hover:bg-white/5 flex items-center gap-3"><i data-lucide="library" class="w-4 h-4 text-blue-400"></i>বুকস</button>
+      <button type="button" data-nav="pdf" onclick="navigate('pdf'); toggleMobileMenu(false)" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-[15px] font-medium border border-transparent text-brand-light hover:bg-white/5 flex items-center gap-3"><i data-lucide="file-text" class="w-4 h-4 text-blue-400"></i>পিডিএফ</button>
+      <button type="button" data-nav="free-resources" onclick="navigate('free-resources'); toggleMobileMenu(false)" class="nav-btn w-full text-left px-4 py-3 rounded-xl text-[15px] font-medium border border-transparent text-brand-light hover:bg-white/5 flex items-center gap-3"><i data-lucide="gift" class="w-4 h-4 text-blue-400"></i>ফ্রি রিসোর্স</button>
+      <div id="auth-mobile-actions" class="pt-3 mt-2 border-t border-brand-border flex flex-col gap-2"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="app-root" class="flex-1 w-full"></main>
+
+  <!-- Footer -->
+  <footer class="bg-brand-navy border-t border-brand-border mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
+        <!-- Brand -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex items-center gap-3">
+            <div id="footer-logo-box" class="w-11 h-11 rounded-2xl icon-gloss flex items-center justify-center overflow-hidden">
+              <i data-lucide="graduation-cap" class="w-6 h-6 text-brand-blue"></i>
+            </div>
+            <div class="text-slate-900 font-bold text-xl">English Hujur Academy</div>
+          </div>
+          <p class="text-sm text-brand-muted leading-relaxed max-w-md">
+            বাংলাভাষী মানুষের ইংরেজি শেখার ভয় দূর করা এবং সহজ, কার্যকর ও বাস্তবভিত্তিক পদ্ধতিতে Reading, Writing, Listening ও Speaking দক্ষতা উন্নয়নের নির্ভরযোগ্য অনলাইন শিক্ষা প্ল্যাটফর্ম।
+          </p>
+          <p class="text-xs text-brand-muted">প্রতিষ্ঠাতা: <span class="text-white font-medium">কাওসার আল মামুন</span> (ইংরেজি শিক্ষক, হাফেজ ও One-to-One Personal English Coach)</p>
+        </div>
+
+        <!-- Primary Links -->
+        <div>
+          <h3 class="text-white font-semibold mb-3 text-base">প্রধান মেনু</h3>
+          <ul class="space-y-2 text-sm text-brand-muted">
+            <li><button type="button" onclick="navigate('home')" class="hover:text-white transition">হোম</button></li>
+            <li><button type="button" onclick="navigate('courses')" class="hover:text-white transition">কোর্সসমূহ</button></li>
+            <li><button type="button" onclick="navigate('books')" class="hover:text-white transition">বুকস (হার্ড কপি)</button></li>
+            <li><button type="button" onclick="navigate('pdf')" class="hover:text-white transition">পেইড পিডিএফ</button></li>
+            <li><button type="button" onclick="navigate('free-resources')" class="hover:text-white transition">ফ্রি রিসোর্স</button></li>
+          </ul>
+        </div>
+
+        <!-- Support & Legal -->
+        <div>
+          <h3 class="text-white font-semibold mb-3 text-base">প্রতিষ্ঠান ও নীতি</h3>
+          <ul class="space-y-2 text-sm text-brand-muted">
+            <li><button type="button" onclick="navigate('about')" class="hover:text-white transition">আমাদের সম্পর্কে</button></li>
+            <li><button type="button" onclick="navigate('contact')" class="hover:text-white transition">যোগাযোগ করুন</button></li>
+            <li><button type="button" onclick="navigate('faq')" class="hover:text-white transition">সাধারণ জিজ্ঞাসা (FAQ)</button></li>
+            <li><button type="button" onclick="navigate('track-order')" class="hover:text-white transition">অর্ডার ট্র্যাকিং</button></li>
+            <li><button type="button" onclick="navigate('legal', 'privacy')" class="hover:text-white transition">গোপনীয়তা নীতি</button></li>
+            <li><button type="button" onclick="navigate('legal', 'terms')" class="hover:text-white transition">ব্যবহারের শর্তাবলী</button></li>
+            <li><button type="button" onclick="navigate('legal', 'refund')" class="hover:text-white transition">রিফান্ড ও বাতিল নীতি</button></li>
+          </ul>
+        </div>
+
+        <!-- Contact -->
+        <div>
+          <h3 class="text-white font-semibold mb-3 text-base">যোগাযোগ</h3>
+          <ul class="space-y-2.5 text-sm text-brand-muted">
+            <li class="flex items-start gap-2">
+              <i data-lucide="phone" class="w-4 h-4 text-blue-400 mt-0.5 shrink-0"></i>
+              <div>
+                <div id="footer-wa1">0194 77 88 556 (WhatsApp)</div>
+                <div id="footer-wa2">01627-726956 (কল/WhatsApp)</div>
+              </div>
+            </li>
+            <li class="flex items-start gap-2">
+              <i data-lucide="mail" class="w-4 h-4 text-blue-400 mt-0.5 shrink-0"></i>
+              <span id="footer-email" class="break-all">englishhujuracademy@gmail.com</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4 text-blue-400 mt-0.5 shrink-0"></i>
+              <span id="footer-address">Demra / Mautail, Dhaka-1362, Bangladesh</span>
+            </li>
+
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-10 pt-6 border-t border-brand-border text-center text-sm font-semibold text-black">
+        <p>© ২০২৬ English Hujur Academy। সর্বস্বত্ব সংরক্ষিত।</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- Mobile Fixed Bottom Navigation Bar (কোর্স | পিডিএফ | বুকস | প্রোফাইল/লগইন) -->
+  <nav id="mobile-bottom-nav" aria-label="মোবাইল বটম নেভিগেশন" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-brand-navy/95 backdrop-blur-xl border-t border-brand-border px-2 py-1.5 flex items-center justify-around shadow-[0_-8px_24px_rgba(0,0,0,0.3)]">
+    <button type="button" data-bnav="courses" onclick="navigate('courses')" class="bnav-btn flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-brand-muted min-w-[68px]">
+      <i data-lucide="layers" class="w-5 h-5"></i>
+      <span class="text-[11px] font-semibold">কোর্স</span>
+    </button>
+    <button type="button" data-bnav="pdf" onclick="navigate('pdf')" class="bnav-btn flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-brand-muted min-w-[68px]">
+      <i data-lucide="file-text" class="w-5 h-5"></i>
+      <span class="text-[11px] font-semibold">পিডিএফ</span>
+    </button>
+    <button type="button" data-bnav="books" onclick="navigate('books')" class="bnav-btn flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-brand-muted min-w-[68px]">
+      <i data-lucide="book-open" class="w-5 h-5"></i>
+      <span class="text-[11px] font-semibold">বুকস</span>
+    </button>
+    <button type="button" data-bnav="student" onclick="if(state.user){ navigate('student'); } else { openAuthModal('login'); }" class="bnav-btn flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-brand-muted min-w-[68px]">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[11px] font-semibold" id="bnav-profile-label">লগইন</span>
+    </button>
+  </nav>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div id="modal-content" class="glass-card rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto scrollbar-thin p-5 sm:p-6 relative fade-in"></div>
+  </div>
+
+  <!-- Toast Root -->
+  <div id="toast-root" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] sm:w-auto pointer-events-none"></div>
+
+
+  <!-- HIGH-PRIORITY CONTRAST FIX: Loaded AFTER Tailwind CDN so it ALWAYS wins -->
+  <style id="eha-high-contrast-fix">
+    /* Default crisp dark/black text on all light & patterned surfaces */
+    html body { color: #0A0A0A !important; }
+    html body .text-white { color: #0F172A !important; }
+    html body .text-brand-light { color: #111827 !important; }
+    html body .text-brand-muted { color: #334155 !important; }
+    html body .text-slate-100,
+    html body .text-slate-200,
+    html body .text-slate-300 { color: #1E293B !important; }
+    html body .text-slate-400 { color: #475569 !important; }
+    html body .text-slate-500 { color: #334155 !important; }
+    html body .text-blue-100,
+    html body .text-blue-200,
+    html body .text-blue-300,
+    html body .text-blue-400 { color: #1D4ED8 !important; }
+    html body .text-amber-200,
+    html body .text-amber-300,
+    html body .text-amber-400 { color: #92400E !important; }
+    html body .text-emerald-200,
+    html body .text-emerald-300,
+    html body .text-emerald-400 { color: #065F46 !important; }
+    html body .text-red-200,
+    html body .text-red-300,
+    html body .text-red-400 { color: #B91C1C !important; }
+    html body .text-indigo-200,
+    html body .text-indigo-300,
+    html body .text-indigo-400 { color: #3730A3 !important; }
+    html body .text-purple-200,
+    html body .text-purple-300 { color: #6B21A8 !important; }
+    html body .text-cyan-200,
+    html body .text-cyan-300 { color: #155E75 !important; }
+    html body .text-pink-300 { color: #9D174D !important; }
+    html body .text-yellow-300 { color: #92400E !important; }
+
+    /* Input placeholders clearly readable */
+    html body input, html body textarea, html body select {
+      color: #0F172A !important;
+      background-color: #FFFFFF !important;
+    }
+    html body input::placeholder, html body textarea::placeholder {
+      color: #64748B !important;
+      opacity: 1 !important;
+    }
+
+    /* Keep CRISP WHITE text ONLY on genuinely dark / saturated colored elements */
+    html body .btn-primary, html body .btn-primary *,
+    html body .btn-danger, html body .btn-danger *,
+    html body .bg-brand-blue, html body .bg-brand-blue *,
+    html body .bg-brand-red, html body .bg-brand-red *,
+    html body .bg-indigo-600, html body .bg-indigo-600 *,
+    html body .bg-emerald-600, html body .bg-emerald-600 *,
+    html body .bg-slate-900, html body .bg-slate-900 *,
+    html body .bg-slate-800, html body .bg-slate-800 *,
+    html body .bg-blue-600, html body .bg-blue-600 *,
+    html body .bg-blue-700, html body .bg-blue-700 *,
+    html body .bg-red-600, html body .bg-red-600 *,
+    html body .force-white, html body .force-white *,
+    html body .offer-bar, html body .offer-bar *,
+    html body .clean-player-bar, html body .clean-player-bar *,
+    html body .vip-pattern-band h2,
+    html body .vip-pattern-band p,
+    html body .vip-pattern-band li,
+    html body .vip-pattern-band a:not(.btn-secondary),
+    html body .vip-pattern-band .force-white * {
+      color: #FFFFFF !important;
+    }
+
+    /* Inside white cards sitting inside dark bands (like the VIP Demo Form!) */
+    html body .vip-pattern-band form,
+    html body .vip-pattern-band form * {
+      color: #0F172A !important;
+    }
+    html body .vip-pattern-band form button[type="submit"],
+    html body .vip-pattern-band form button[type="submit"] * {
+      color: #FFFFFF !important;
+    }
+    html body .vip-pattern-band form .bg-slate-100 {
+      color: #0F172A !important;
+    }
+
+    /* Admin panel dark-blue top bar keeps white text; sidebar & cards stay dark text */
+    html body header#admin-top-header,
+    html body header#admin-top-header * {
+      color: #FFFFFF !important;
+    }
+    html body .admin-hero-banner,
+    html body .admin-hero-banner * {
+      color: #FFFFFF !important;
+    }
+    html body .admin-hero-banner button.btn-secondary,
+    html body .admin-hero-banner button.btn-secondary * {
+      color: #0F172A !important;
+    }
+  </style>
+
+
+  <style id="eha-ultra-sharp-text">
+    html, body, p, li, label, td, th, span, a, button, input, textarea, select {
+      font-family: 'Times New Roman', 'Tinos', Times, 'Noto Serif Bengali', serif !important;
+      -webkit-font-smoothing: antialiased;
+    }
+    html body h1, html body h2, html body h3, html body h4 {
+      color: #000000 !important;
+      font-weight: 700 !important;
+    }
+    html body .text-slate-900,
+    html body .text-slate-800,
+    html body .text-slate-700,
+    html body .text-slate-600,
+    html body .text-brand-muted,
+    html body .text-brand-light {
+      color: #0F172A !important;
+    }
+    /* Keep white text on dark/colored containers */
+    html body .btn-primary, html body .btn-primary *,
+    html body .btn-danger, html body .btn-danger *,
+    html body .bg-brand-blue, html body .bg-brand-blue *,
+    html body .bg-brand-red, html body .bg-brand-red *,
+    html body .bg-indigo-600, html body .bg-indigo-600 *,
+    html body .offer-bar, html body .offer-bar *,
+    html body .clean-player-bar, html body .clean-player-bar *,
+    html body .vip-pattern-band h2, html body .vip-pattern-band p,
+    html body .vip-pattern-band li, html body .vip-pattern-band a:not(.btn-secondary),
+    html body .force-white, html body .force-white * {
+      color: #FFFFFF !important;
+    }
+    html body .vip-pattern-band form, html body .vip-pattern-band form *:not(button[type="submit"]) {
+      color: #000000 !important;
+    }
+  </style>
+
+<style>
+  /* mobile-header-fix */
+  html, body { max-width: 100%; overflow-x: clip; }
+  header.glass-nav { width: 100%; max-width: 100vw; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  @media (max-width: 639px) {
+    header.glass-nav #site-brand-name { font-size: 14.5px; line-height: 1.2; }
+    header.glass-nav #cart-badge { top: -4px; right: -4px; }
+  }
+  @media (max-width: 359px) {
+    header.glass-nav #site-brand-name { font-size: 13px; }
+  }
+</style>
+<style id="eha-gradient-and-font-fix">
+  html, body, p, li, label, td, th, span, a, button, input, textarea, select, h1, h2, h3, h4 {
+    font-family: 'Times New Roman', 'Tinos', Times, 'Noto Serif Bengali', serif !important;
+  }
+  /* Crisp white headings & copy inside dark gradient banners */
+  html body .force-white,
+  html body .force-white h1,
+  html body .force-white h2,
+  html body .force-white h3,
+  html body .force-white h4,
+  html body .force-white p,
+  html body .force-white li,
+  html body .force-white span,
+  html body [class*="from-[#173366]"] h1,
+  html body [class*="from-[#173366]"] h2,
+  html body [class*="from-[#173366]"] h3,
+  html body [class*="from-[#173366]"] p {
+    color: #FFFFFF !important;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  }
+  html body .force-white p,
+  html body [class*="from-[#173366]"] p {
+    color: #E2E8F0 !important;
+  }
+  /* Keep light secondary buttons readable inside dark gradient banners */
+  html body .force-white .btn-secondary,
+  html body .force-white .btn-secondary * {
+    color: #0F172A !important;
+    background-color: #FFFFFF !important;
+    text-shadow: none !important;
+  }
+  /* Keep primary buttons bright white */
+  html body .force-white .btn-primary,
+  html body .force-white .btn-primary * {
+    color: #FFFFFF !important;
+    text-shadow: none !important;
+  }
+</style>
+<style id="eha-noto-tinos-final">
+  :root {
+    --eha-font: 'Times New Roman', 'Tinos', Times, 'Noto Serif Bengali', serif !important;
+  }
+  html {
+    font-size: 16px !important;
+  }
+  @media (min-width: 768px) {
+    html {
+      font-size: 16.5px !important;
+    }
+  }
+  /* English: Times New Roman / Tinos (Google exact twin) | Bengali: Noto Serif Bengali */
+  *, *::before, *::after,
+  html, body, h1, h2, h3, h4, h5, h6,
+  p, span, a, button, input, textarea, select, option, label, li, td, th, div {
+    font-family: 'Times New Roman', 'Tinos', Times, 'Noto Serif Bengali', serif !important;
+  }
+  body {
+    line-height: 1.65 !important;
+  }
+  /* Mobile website header icons 100% visible */
+  @media (max-width: 639px) {
+    header.glass-nav #site-brand-name { font-size: 14.5px !important; line-height: 1.2 !important; }
+    header.glass-nav #cart-badge { top: -4px !important; right: -4px !important; }
+  }
+  @media (max-width: 359px) {
+    header.glass-nav #site-brand-name { font-size: 13px !important; }
+  }
+  /* Admin Panel Top Header: guaranteed crisp white text & icons */
+  html body header#admin-top-header,
+  html body header#admin-top-header *,
+  html body header#admin-top-header div,
+  html body header#admin-top-header span,
+  html body header#admin-top-header button,
+  html body header#admin-top-header i,
+  html body header#admin-top-header svg {
+    color: #FFFFFF !important;
+    stroke: currentColor;
+  }
+  html body header#admin-top-header #notif-badge {
+    background-color: #E14140 !important;
+    color: #FFFFFF !important;
+  }
+  /* Clean Course Detail Accordion Animation */
+  .course-mod-body { transition: all 0.25s ease; }
+  .course-sticky-bar {
+    box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.14);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+</style>
+
+<style id="eha-offer-bundle-system">
+  /* Smooth Scrolling Marquee Offer Bar */
+  @keyframes ehaMarqueeScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .eha-marquee-wrap {
+    overflow: hidden;
+    white-space: nowrap;
+    width: 100%;
+    position: relative;
+  }
+  .eha-marquee-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5rem;
+    min-width: 200%;
+    animation: ehaMarqueeScroll 26s linear infinite;
+  }
+  .eha-marquee-wrap:hover .eha-marquee-track {
+    animation-play-state: paused;
+  }
+  /* Offer Popup Spring Animation */
+  @keyframes ehaPopIn {
+    0% { opacity: 0; transform: scale(0.86) translateY(20px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .eha-popup-card {
+    animation: ehaPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    background: linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%);
+    border: 2px solid #FDBA74;
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.38);
+  }
+  .eha-timer-box-warm {
+    background: linear-gradient(135deg, #9A3412 0%, #7C2D12 100%);
+    box-shadow: 0 12px 26px rgba(124, 45, 18, 0.28);
+  }
+  .eha-timer-tile {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0.75rem;
+    padding: 0.45rem 0.65rem;
+    min-width: 58px;
+    text-align: center;
+  }
+  /* Warm bundle sidebar card matching screenshot feel while staying bright & crisp */
+  .eha-bundle-sidebar {
+    background: linear-gradient(180deg, #FFF7ED 0%, #FFFFFF 45%);
+    border: 1.5px solid #FDBA74;
+  }
+  .eha-bundle-sticky-pill {
+    background: linear-gradient(90deg, #FFF7ED 0%, #FFEDD5 100%);
+    border: 1.5px solid #FDBA74;
+    box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.14);
+  }
+</style>
+
+<!-- Top Scrolling Marquee Ribbon (in addition to countdown controls) -->
+<div id="eha-marquee-strip" class="w-full py-1.5 px-2 text-xs sm:text-sm font-bold cursor-pointer" style="background: linear-gradient(90deg, #7C2D12 0%, #B91C1C 50%, #7C2D12 100%); color:#FFFFFF !important;" onclick="openBundleOffer()">
+  <div class="eha-marquee-wrap">
+    <div id="eha-marquee-track" class="eha-marquee-track">
+      <!-- Populated dynamically by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- Animated Limited-Time Offer Popup Modal -->
+<div id="eha-offer-popup" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4" style="background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(5px);">
+  <div class="eha-popup-card relative w-full max-w-md rounded-3xl p-6 sm:p-7 text-center space-y-4">
+    <button type="button" onclick="closeOfferPopup()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/90 border border-orange-200 flex items-center justify-center text-slate-700 hover:bg-white shadow-sm" aria-label="বন্ধ করুন">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+    <div class="space-y-1">
+      <h2 id="pop-heading" class="text-2xl sm:text-3xl font-bold" style="color:#9A3412 !important;">সীমিত সময়ের অফার!</h2>
+      <p id="pop-subtitle" class="text-sm sm:text-base font-semibold" style="color:#1E3A8A !important;">বেসিক টু অ্যাডভান্সড ইংলিশ স্পোকেন + রিডিং বান্ডেল</p>
+    </div>
+    <div class="flex items-baseline justify-center gap-2.5 flex-wrap">
+      <span id="pop-price" class="text-4xl font-bold" style="color:#9A3412 !important;">৳১,২০০</span>
+      <span id="pop-old-price" class="text-lg text-slate-500 line-through">৳৩,০০০</span>
+    </div>
+    <div>
+      <span id="pop-savings" class="inline-block px-3.5 py-1 rounded-full bg-orange-100 border border-orange-300 text-xs sm:text-sm font-bold" style="color:#9A3412 !important;">আপনি বাঁচাচ্ছেন ৳১,৮০০ (৬০% ছাড়)</span>
+    </div>
+    <div class="eha-timer-box-warm rounded-2xl p-3.5 space-y-2">
+      <div class="flex items-center justify-between gap-2 text-xs font-bold">
+        <span id="pop-badge" class="px-2.5 py-0.5 rounded-full bg-amber-300 text-slate-900">স্পেশাল বান্ডেল অফার</span>
+        <span style="color:#FFEDD5 !important;">অফার শেষ হতে বাকি</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="eha-timer-tile"><div id="pop-cd-hrs" class="text-2xl font-bold" style="color:#FFFFFF !important;">23</div><div class="text-[11px]" style="color:#FFEDD5 !important;">ঘণ্টা</div></div>
+        <div class="eha-timer-tile"><div id="pop-cd-min" class="text-2xl font-bold" style="color:#FFFFFF !important;">59</div><div class="text-[11px]" style="color:#FFEDD5 !important;">মিনিট</div></div>
+        <div class="eha-timer-tile"><div id="pop-cd-sec" class="text-2xl font-bold" style="color:#FFFFFF !important;">59</div><div class="text-[11px]" style="color:#FFEDD5 !important;">সেকেন্ড</div></div>
+      </div>
+    </div>
+    <div class="space-y-2 pt-1">
+      <button type="button" onclick="closeOfferPopup(); openBundleOffer();" id="pop-cta" class="w-full py-3.5 rounded-full btn-primary font-bold text-base shadow-lg">এনরোল করুন</button>
+      <button type="button" onclick="closeOfferPopup()" class="text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 underline">পরে দেখব</button>
+    </div>
+  </div>
+</div>
+

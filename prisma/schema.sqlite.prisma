@@ -1,0 +1,132 @@
+// English Hujur Academy - Prisma schema (SQLite; প্রোডাকশনে provider = "postgresql" করুন)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String        @id @default(cuid())
+  name              String
+  email             String        @unique
+  phone             String        @unique
+  passwordHash      String
+  role              String        @default("student") // student | admin
+  homeworkSubmitted Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  enrollments       Enrollment[]
+  purchases         PdfPurchase[]
+  orders            Order[]
+}
+
+// কোর্সের মূল তথ্য (সার্চ/ফিল্টারের জন্য আলাদা কলাম, বাকি তথ্য data-তে JSON)
+model Course {
+  id        String  @id
+  name      String
+  category  String
+  price     Int
+  oldPrice  Int?
+  sortOrder Int     @default(0)
+  data      String
+}
+
+model PaidPdf {
+  id        String @id
+  name      String
+  category  String
+  price     Int
+  fileName  String
+  sortOrder Int    @default(0)
+  data      String
+}
+
+model FreeResource {
+  id        String @id
+  name      String
+  category  String
+  fileName  String
+  sortOrder Int    @default(0)
+  data      String
+}
+
+// FAQ, ফনিক্স স্টেপ ও সাইট কনফিগ (বুক/বান্ডেল মূল্য) এক টেবিলে
+model ContentItem {
+  id        String @id
+  kind      String // faq | phonics | config
+  sortOrder Int    @default(0)
+  data      String
+
+  @@index([kind])
+}
+
+model Enrollment {
+  id       String @id @default(cuid())
+  userId   String
+  courseId String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model PdfPurchase {
+  id     String @id @default(cuid())
+  userId String
+  pdfId  String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pdfId])
+}
+
+model Order {
+  id            String      @id
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  name          String
+  phone         String
+  altPhone      String?
+  email         String?
+  address       String?
+  paymentMethod String      // online | cod
+  couponCode    String?
+  subtotal      Int
+  discount      Int         @default(0)
+  delivery      Int         @default(0)
+  total         Int
+  status        String      @default("pending") // pending | paid | cancelled
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
+
+  @@index([phone])
+}
+
+model OrderItem {
+  id       String @id @default(cuid())
+  orderId  String
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemType String // course | pdf | bundle | book
+  itemId   String
+  name     String
+  price    Int
+  qty      Int    @default(1)
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model DemoRequest {
+  id         String   @id @default(cuid())
+  name       String
+  occupation String
+  country    String
+  whatsapp   String
+  createdAt  DateTime @default(now())
+}
