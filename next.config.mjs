@@ -4,10 +4,12 @@ const nextConfig = {
     unoptimized: true,
   },
   async rewrites() {
-    return [
-      { source: '/', destination: '/site.html' },
-      { source: '/admin', destination: '/admin/index.html' },
-    ];
+    return {
+      beforeFiles: [
+        { source: '/', destination: '/site.html' },
+        { source: '/admin', destination: '/admin/index.html' },
+      ],
+    };
   },
 };
 
