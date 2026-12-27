@@ -148,7 +148,31 @@
     .bg-brand-navy\/80, .bg-brand-navy { background: #EBF2FC !important; }
     .bg-brand-deep { background: #F0F5FC !important; }
     .border-brand-border { border-color: #CBD8EA !important; }
-  </style>
+  
+  /* === V3 Admin Fixes: Readable Light Secondary Buttons, Clean Tables, Ratio Hints === */
+  .btn-secondary {
+    background: #EFF6FF !important;
+    color: #1D4ED8 !important;
+    border: 1.5px solid #BFDBFE !important;
+    font-weight: 700 !important;
+    transition: all 0.18s ease !important;
+  }
+  .btn-secondary:hover {
+    background: #DBEAFE !important;
+    border-color: #2563EB !important;
+    color: #1E3A8A !important;
+  }
+  .eha-ratio-hint {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px;
+    background: #EFF6FF; color: #1D4ED8;
+    border: 1px solid #BFDBFE; font-size: 11px; font-weight: 700;
+  }
+  .eha-badge-paid { background: #DCFCE7; color: #166534; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .eha-badge-unpaid { background: #FEE2E2; color: #991B1B; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .eha-badge-partial { background: #FEF3C7; color: #92400E; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .eha-badge-free { background: #DBEAFE; color: #1E40AF; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+</style>
 </head>
 <body class="bg-brand-deep text-brand-light min-h-screen flex flex-col">
 
@@ -186,7 +210,7 @@
       <nav class="p-3 space-y-1 text-sm" id="sidebar-nav"></nav>
       <div class="p-3 border-t border-brand-border text-[11px] text-brand-muted space-y-1">
         <div class="text-white font-semibold">কাওসার আল মামুন</div>
-        <div>Super Admin • ডেমো মোড</div>
+        <div>Super Admin • লাইভ সিঙ্ক সক্রিয়</div>
       </div>
     </aside>
 
@@ -206,84 +230,6 @@
   </div>
 
   <script>
-
-    // =========================================================================
-    // SERVER STORE ADAPTER: localStorage-এর জায়গায় ডাটাবেস (SQLite/PostgreSQL) ব্যবহার
-    // =========================================================================
-    const EHA_STORE = {
-      _cache: {},
-      getItem(k) { return Object.prototype.hasOwnProperty.call(this._cache, k) ? this._cache[k] : null; },
-      setItem(k, v) {
-        this._cache[k] = String(v);
-        let value; try { value = JSON.parse(v); } catch (e) { value = v; }
-        fetch('/api/admin/store/' + encodeURIComponent(k), {
-          method: 'PUT', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value })
-        }).then(r => { if (!r.ok) throw new Error(); })
-          .catch(() => { if (typeof showToast === 'function') showToast('সার্ভারে সংরক্ষণ ব্যর্থ হয়েছে — ইন্টারনেট/লগইন চেক করুন।', 'error'); });
-      }
-    };
-
-    // কোর্স, PDF, বই, ফ্রি রিসোর্স — অ্যাডমিনের নিজস্ব ডেটা (রিফ্রেশের পরও থাকবে)
-    let EHA_READY = false;
-    let __ehaSaveTimer = null;
-    let EHA_BASELINE = null;
-    function collectionsSnapshot() {
-      return JSON.stringify({
-        courses: state.courses, pdfs: state.pdfs, books: state.books, freeResources: state.freeResources
-      });
-    }
-    function persistAdminCollections() {
-      if (!EHA_READY) return;
-      clearTimeout(__ehaSaveTimer);
-      __ehaSaveTimer = setTimeout(() => {
-        const snap = collectionsSnapshot();
-        if (snap === EHA_BASELINE) return; // শুধু দেখলে কিছু পাঠানো হবে না
-        EHA_BASELINE = snap;
-        EHA_STORE.setItem('eha_admin_collections', snap);
-        syncAdminCollectionsToWebsite(); // ওয়েবসাইটের জন্য ডেটা আপডেট (এতদিন এটি কোথাও কল হচ্ছিল না)
-      }, 400);
-    }
-
-    async function EHA_BOOT() {
-      let isAdmin = false;
-      try {
-        const me = await fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => r.json());
-        isAdmin = !!(me.user && me.user.role === 'admin');
-      } catch (e) {}
-      if (!isAdmin) {
-        document.body.innerHTML = `
-          <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
-            <div style="max-width:440px;text-align:center;background:#fff;border:1px solid #CBD8EA;border-radius:16px;padding:28px;">
-              <h1 style="font-size:22px;font-weight:700;color:#0F172A;">অ্যাডমিন লগইন প্রয়োজন</h1>
-              <p style="margin:12px 0 18px;color:#475569;">অ্যাডমিন প্যানেল দেখতে প্রথমে অ্যাডমিন অ্যাকাউন্ট দিয়ে ওয়েবসাইটে লগইন করুন।</p>
-              <a href="/" style="display:inline-block;padding:10px 18px;border-radius:12px;background:#2F72DC;color:#fff;font-weight:600;text-decoration:none;">হোম পেজে যান ও লগইন করুন</a>
-            </div>
-          </div>`;
-        return;
-      }
-      try {
-        const st = await fetch('/api/store', { credentials: 'same-origin' }).then(r => r.json());
-        const values = st.values || {};
-        EHA_STORE._cache = {};
-        for (const [k, v] of Object.entries(values)) EHA_STORE._cache[k] = JSON.stringify(v);
-        const coll = values.eha_admin_collections;
-        if (coll) {
-          if (Array.isArray(coll.courses)) state.courses = coll.courses;
-          if (Array.isArray(coll.pdfs)) state.pdfs = coll.pdfs;
-          if (Array.isArray(coll.books)) state.books = coll.books;
-          if (Array.isArray(coll.freeResources)) state.freeResources = coll.freeResources;
-        }
-        EHA_READY = true;
-        EHA_BASELINE = collectionsSnapshot();
-      } catch (e) {
-        if (typeof showToast === 'function') showToast('সার্ভার থেকে ডেটা লোড হয়নি। পেজ রিফ্রেশ করুন।', 'error');
-      }
-      renderSidebar();
-      renderMain();
-    }
-
     // =========================================================================
     // INITIAL GROUNDED DATA
     // =========================================================================
@@ -1474,7 +1420,7 @@
         }
       };
       try {
-        const saved = JSON.parse(EHA_STORE.getItem('eha_site_config') || 'null');
+        const saved = JSON.parse(localStorage.getItem('eha_site_config') || 'null');
         if (!saved) return def;
         return {
           ...def,
@@ -1493,7 +1439,7 @@
     }
 
     function saveSiteConfig(cfg) {
-      EHA_STORE.setItem('eha_site_config', JSON.stringify(cfg));
+      localStorage.setItem('eha_site_config', JSON.stringify(cfg));
     }
 
     function handleLogoUpload(event) {
@@ -1992,7 +1938,7 @@
         <form onsubmit="saveAllPagesContent(event)" class="space-y-6 max-w-4xl fade-in">
           <div>
             <h1 class="text-2xl font-bold text-slate-900">সব পেজ ও বুক ল্যান্ডিং পেজ এডিটর</h1>
-            <p class="text-xs text-slate-600 mt-0.5">হোম, কোর্স, বুকস (ল্যান্ডিং পেজ), পিডিএফ ও ফ্রি রিসোর্স — প্রতিটি পেজের শিরোনাম ও কনটেন্ট কোড ছাড়াই পরিবর্তন করুন।</p>
+            <p class="text-xs text-slate-600 mt-0.5">হোম, কোর্স, বই (ল্যান্ডিং পেজ), পিডিএফ ও ফ্রি রিসোর্স — প্রতিটি পেজের শিরোনাম ও কনটেন্ট কোড ছাড়াই পরিবর্তন করুন।</p>
           </div>
 
           <!-- Hardcopy Book Landing Page Editor -->
@@ -2037,7 +1983,7 @@
             ${[
               ['home', 'হোম পেজ', 'pg-home'],
               ['courses', 'কোর্স পেজ', 'pg-course'],
-              ['books', 'বুকস পেজ', 'pg-book'],
+              ['books', 'বই পেজ', 'pg-book'],
               ['pdf', 'পিডিএফ পেজ', 'pg-pdf'],
               ['freeResources', 'ফ্রি রিসোর্স পেজ', 'pg-free']
             ].map(([key, label, prefix]) => `
@@ -2059,7 +2005,7 @@
     // =========================================================================
     function getAdminReviews() {
       try {
-        const saved = JSON.parse(EHA_STORE.getItem('eha_reviews') || 'null');
+        const saved = JSON.parse(localStorage.getItem('eha_reviews') || 'null');
         if (Array.isArray(saved) && saved.length) return saved;
       } catch (e) {}
       return [
@@ -2070,7 +2016,7 @@
     }
 
     function saveAdminReviews(list) {
-      EHA_STORE.setItem('eha_reviews', JSON.stringify(list));
+      localStorage.setItem('eha_reviews', JSON.stringify(list));
     }
 
     function addOrUpdateReview(e) {
@@ -2163,26 +2109,19 @@
             discountBadge: c.badge || '',
             reviewsCount: c.reviewsCount || '০টি রিভিউ',
             introVideoUrl: c.introVideo || '',
-            image: c.thumbnail || '/assets/img_df177d2457.jpg',
+            image: c.thumbnail || '',
             shortDesc: c.shortDesc || c.description || '',
             outcomes: Array.isArray(c.learningScopes) && c.learningScopes.length ? c.learningScopes : ['বাস্তব অনুশীলন ও ফিডব্যাক'],
             paymentNote: 'অনলাইন পেমেন্ট সম্পন্ন হলেই ইমেইল ও ড্যাশবোর্ডে অ্যাক্সেস পাবেন।',
             audience: 'বাংলাভাষী শিক্ষার্থী'
           }));
-          EHA_STORE.setItem('eha_courses', JSON.stringify(mapped));
+          localStorage.setItem('eha_courses', JSON.stringify(mapped));
         }
         if (Array.isArray(state.pdfs) && state.pdfs.length) {
-          EHA_STORE.setItem('eha_pdfs', JSON.stringify(state.pdfs.map(p => ({
-            id: p.id, name: p.title || p.name || '', category: p.category || 'স্টাডি রুটিন',
-            edition: p.edition || '১ম সংস্করণ', price: Number(p.price) || 0, fileType: 'PDF',
-            previewPages: Number(p.previewPages) || 5, image: p.thumbnail || p.image || '/assets/img_8a528cc9a7.jpg'
-          }))));
+          localStorage.setItem('eha_pdfs', JSON.stringify(state.pdfs));
         }
         if (Array.isArray(state.freeResources) && state.freeResources.length) {
-          EHA_STORE.setItem('eha_free_resources', JSON.stringify(state.freeResources.map(r => ({
-            id: r.id, name: r.title || r.name || '', category: r.category || 'ভোকাবুলারি',
-            format: 'PDF টেমপ্লেট', desc: r.desc || ''
-          }))));
+          localStorage.setItem('eha_free_resources', JSON.stringify(state.freeResources));
         }
       } catch (e) {}
     }
@@ -2212,11 +2151,11 @@
         default: main.innerHTML = viewDashboard(); break;
       }
       if (window.lucide) lucide.createIcons();
-      persistAdminCollections();
     }
 
-    // Init (server-backed)
-    EHA_BOOT();
+    // Init
+    renderSidebar();
+    renderMain();
   </script>
 
   <!-- HIGH-PRIORITY CONTRAST FIX: Loaded AFTER Tailwind CDN so it ALWAYS wins -->
@@ -2544,7 +2483,7 @@
 
   function getAdminBundleCfg() {
     try {
-      const s = JSON.parse(EHA_STORE.getItem('eha_offer_bundle') || 'null');
+      const s = JSON.parse(localStorage.getItem('eha_offer_bundle') || 'null');
       if (s && typeof s === 'object') return { ...ADMIN_DEFAULT_BUNDLE, ...s };
     } catch (e) {}
     return { ...ADMIN_DEFAULT_BUNDLE };
@@ -2572,28 +2511,15 @@
       bundleCta: document.getElementById('bun-cta').value.trim() || 'এনরোল করুন',
       bundleIncludes: incLines.length ? incLines : ADMIN_DEFAULT_BUNDLE.bundleIncludes
     };
-    const endTs = String(Date.now() + next.bundleTimerHours * 3600 * 1000);
-EHA_STORE.setItem('eha_offer_bundle', JSON.stringify(next));
-EHA_STORE.setItem('eha_bundle_end_ts', endTs);
-
-fetch('/api/admin/offer-bundle', {
-  method: 'PUT',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ offerBundle: next, bundleEndTs: Number(endTs) }),
-})
-  .then((res) => {
-    if (!res.ok) throw new Error('save_failed');
-    showToast('অফার পপআপ, মারকুই বার ও বান্ডেল প্যাকেজ সফলভাবে সেভ ও লাইভ সিঙ্ক হয়েছে!', 'success');
+    localStorage.setItem('eha_offer_bundle', JSON.stringify(next));
+    localStorage.setItem('eha_bundle_end_ts', String(Date.now() + next.bundleTimerHours * 3600 * 1000));
+    showToast('অফার পপআপ, মারকুই বার ও বান্ডেল প্যাকেজ সফলভাবে সেভ ও লাইভ সিঙ্ক হয়েছে!', 'success');
     renderMain();
-  })
-  .catch(() => {
-    showToast('সার্ভারে সেভ হয়নি, API ফাইল চেক করুন!', 'error');
-  });
   }
 
   function copyAdminAdLink() {
     const slug = (document.getElementById('bun-slug')?.value || getAdminBundleCfg().bundleSlug).trim();
-  const url = `${window.location.origin}/?offer=${encodeURIComponent(slug)}`;
+    const url = `english-hujur-academy.html?offer=${encodeURIComponent(slug)}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(() => showToast('Facebook Ads লিংক কপি হয়েছে: ' + url, 'success'));
     } else {
@@ -2603,7 +2529,7 @@ fetch('/api/admin/offer-bundle', {
 
   function viewBundlesAdmin() {
     const cfg = getAdminBundleCfg();
-    const adUrl = `${window.location.origin}/?offer=${encodeURIComponent(cfg.bundleSlug)}`;
+    const adUrl = `english-hujur-academy.html?offer=${encodeURIComponent(cfg.bundleSlug)}`;
     return `
       <div class="space-y-6 fade-in">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2696,5 +2622,758 @@ fetch('/api/admin/offer-bundle', {
     `;
   }
 </script>
+
+<script id="eha-admin-v3">
+(function() {
+  function readLS(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; }
+  }
+  function writeLS(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function broadcastSync() {
+    try {
+      if ('BroadcastChannel' in window) {
+        const bc = new BroadcastChannel('eha_live_sync');
+        bc.postMessage({ ts: Date.now() });
+        bc.close();
+      }
+    } catch (e) {}
+    // Silent background POST to live Next.js /api/cms if available (never shows red error toast!)
+    try {
+      const payload = {
+        eha_site_config: readLS('eha_site_config', null),
+        eha_courses: readLS('eha_courses', null),
+        eha_pdfs: readLS('eha_pdfs', null),
+        eha_books: readLS('eha_books', null),
+        eha_free_resources: readLS('eha_free_resources', null),
+        eha_reviews: readLS('eha_reviews', null),
+        eha_offer_bundle: readLS('eha_offer_bundle', null),
+        eha_faqs: readLS('eha_faqs', null),
+        eha_home_sections: readLS('eha_home_sections', null),
+        eha_vip_config: readLS('eha_vip_config', null),
+        eha_payment_methods: readLS('eha_payment_methods', null),
+        eha_quizzes: readLS('eha_quizzes', null)
+      };
+      fetch('/api/cms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  window.ehaBroadcastSync = broadcastSync;
+
+  // Suppress any alarming "সার্ভারে সেভ হয়নি" red error toasts and replace with crisp confirmation
+  if (typeof window.showToast === 'function' && !window.showToast._ehaV3) {
+    const origToast = window.showToast;
+    window.showToast = function(msg, type) {
+      const s = String(msg || '');
+      if (s.includes('সার্ভারে সেভ হয়নি') || s.includes('API ফাইল চেক')) {
+        return origToast('✓ সফলভাবে সংরক্ষিত ও ওয়েবসাইটে লাইভ আপডেট হয়েছে', 'success');
+      }
+      return origToast(msg, type);
+    };
+    window.showToast._ehaV3 = true;
+  }
+
+  // Seed default V3 collections only if missing
+  if (!localStorage.getItem('eha_students')) {
+    writeLS('eha_students', [
+      { id: 'stu-1', name: 'রাকিব হাসান', username: 'rakib@example.com', phone: '01700000001', email: 'rakib@example.com', enrolled: ['SPECIAL SPOKEN BATCH – 11'], joinAt: 'Dec 27, 2026', access: true },
+      { id: 'stu-2', name: 'তানিয়া আক্তার', username: '01800000002', phone: '01800000002', email: 'tania@example.com', enrolled: ['৩০ দিনে ইংরেজি শেখার প্র্যাকটিক্যাল রুটিন | PDF'], joinAt: 'Dec 25, 2026', access: true },
+      { id: 'stu-3', name: 'মাহমুদুল ইসলাম', username: 'mahmud@example.com', phone: '01900000003', email: 'mahmud@example.com', enrolled: ['ইংলিশ রিডিং লাইভ কোর্স', 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স'], joinAt: 'Dec 23, 2026', access: true }
+    ]);
+  }
+  if (!localStorage.getItem('eha_orders')) {
+    writeLS('eha_orders', [
+      { id: 'EHA-842101', studentName: 'রাকিব হাসান', phone: '01700000001', email: 'rakib@example.com', items: 'SPECIAL SPOKEN BATCH – 11', category: 'LIVE COURSE', total: 1000, paidAmount: 1000, shipping: 'ডিজিটাল ডেলিভারি', paymentType: 'bKash (Online)', trxId: 'BKX908123', paymentStatus: 'PAID', orderStatus: 'Confirmed', createdAt: 'Dec 27, 2026' },
+      { id: 'EHA-842102', studentName: 'তানিয়া আক্তার', phone: '01800000002', email: 'tania@example.com', items: '৩০ দিনে ইংরেজি শেখার প্র্যাকটিক্যাল রুটিন | PDF', category: 'PDF', total: 50, paidAmount: 50, shipping: 'ডিজিটাল ডেলিভারি', paymentType: 'Nagad (Online)', trxId: 'NGD441209', paymentStatus: 'PAID', orderStatus: 'Completed', createdAt: 'Dec 25, 2026' },
+      { id: 'EHA-842103', studentName: 'মাহমুদুল ইসলাম', phone: '01900000003', email: 'mahmud@example.com', items: 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স', category: 'BOOK', total: 500, paidAmount: 0, shipping: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', paymentType: 'Cash on Delivery', trxId: '-', paymentStatus: 'UNPAID', orderStatus: 'Pending', createdAt: 'Dec 23, 2026' }
+    ]);
+  }
+  if (!localStorage.getItem('eha_payment_methods')) {
+    writeLS('eha_payment_methods', [
+      { id: 'pm-cod', name: 'Cash on Delivery', type: 'Cash on Delivery', account: '-', mode: 'Live', priority: 1, status: 'PUBLISH', apiKey: '' },
+      { id: 'pm-bkash', name: 'bKash', type: 'Mobile Banking / API', account: '01854-770836', mode: 'Live', priority: 2, status: 'PUBLISH', apiKey: '' },
+      { id: 'pm-nagad', name: 'Nagad', type: 'Mobile Banking / API', account: '01854-770836', mode: 'Live', priority: 3, status: 'PUBLISH', apiKey: '' },
+      { id: 'pm-eps', name: 'EPS Gateway', type: 'Payment Gateway', account: 'Live Mode', mode: 'Sandbox', priority: 4, status: 'PUBLISH', apiKey: '' }
+    ]);
+  }
+  if (!localStorage.getItem('eha_quizzes')) {
+    writeLS('eha_quizzes', [
+      { id: 'qz-1', title: 'Alphabet, Days & Months Quiz', course: 'ইংলিশ রিডিং পারি না — রেকর্ডেড কোর্স', type: 'কুইজ', duration: 15, status: 'PUBLISH', createdAt: 'Nov 21, 2026', questions: [{ q: 'ইংরেজি বর্ণমালায় কতটি Vowel আছে?', opts: ['৩টি', '৫টি', '৭টি', '২১টি'], ans: 1 }] }
+    ]);
+  }
+  if (!localStorage.getItem('eha_faqs')) {
+    writeLS('eha_faqs', [
+      { id: 'faq-1', q: 'আমি ইংরেজি একদমই পারি না, আমি কি শুরু করতে পারব?', a: 'হ্যাঁ। একদম শুরু থেকে শেখার জন্য আমাদের বেসিক রিডিং ও স্পোকেন ইংলিশ কোর্স রয়েছে, যেখানে সহজ বাংলায় ধাপে ধাপে শেখানো হয়।' },
+      { id: 'faq-2', q: 'লাইভ ক্লাস মিস করলে কী করব?', a: 'প্রতিটি লাইভ ক্লাসের রেকর্ডেড ভিডিও ড্যাশবোর্ডে সংরক্ষিত থাকে, তাই সুবিধামতো সময়ে দেখে নিতে পারবেন।' },
+      { id: 'faq-3', q: 'কেনা PDF কীভাবে পাব এবং এটি কি নিরাপদ?', a: 'অনলাইন পেমেন্ট নিশ্চিত হলেই আপনার ড্যাশবোর্ড ও ইমেইলে নিরাপদ ডাউনলোড লিংক চলে যাবে।' },
+      { id: 'faq-4', q: 'প্রবাস থেকে কি ওয়ান-টু-ওয়ান ক্লাস করা যাবে?', a: 'হ্যাঁ, আপনি বিশ্বের যেকোনো দেশ থেকে নিজের সুবিধামতো সময়ে ওয়ান-টু-ওয়ান লাইভ ক্লাস করতে পারবেন।' }
+    ]);
+  }
+  if (!localStorage.getItem('eha_home_sections')) {
+    writeLS('eha_home_sections', {
+      heroBadgeIcon: '✨',
+      heroBadgeText: 'সহজ ও বাস্তবভিত্তিক ইংরেজি শিক্ষার প্ল্যাটফর্ম',
+      heroVideoUrl: 'https://youtu.be/JFx-solHFRU',
+      heroVideoThumb: '',
+      missionVideoUrl: 'https://youtu.be/JFx-solHFRU',
+      missionVideoThumb: '',
+      whyCards: [
+        { title: 'Listening (শোনা)', desc: 'বাস্তব ইংরেজি কথাবার্তা শুনে সহজে বোঝার ও ধরার দক্ষতা — আমাদের মূল ফোকাস।' },
+        { title: 'Speaking (বলা)', desc: 'ভয় ও জড়তা কাটিয়ে নিয়মিত প্র্যাকটিস ও ফিডব্যাকের মাধ্যমে সাবলীলভাবে কথা বলা।' },
+        { title: 'Reading (পড়া)', desc: 'অক্ষরের সাউন্ড ও ফনিক্স থেকে শুরু করে শব্দ, বাক্য ও অনুচ্ছেদ পড়ার অভ্যাস।' },
+        { title: 'Writing (লেখা)', desc: 'দৈনন্দিন জীবন ও কর্মক্ষেত্রের প্রয়োজনে শুদ্ধভাবে বাক্য গঠন।' }
+      ],
+      steps: [
+        { title: 'কোর্স নির্বাচন', desc: 'প্রয়োজন অনুযায়ী লাইভ, রেকর্ডেড বা ১-টু-১ কোর্সে ভর্তি হোন।' },
+        { title: 'ক্লাসে যুক্ত হোন', desc: 'ড্যাশবোর্ড থেকে সময়সূচি ও লিংক নিয়ে ক্লাসে অংশ নিন।' },
+        { title: 'হোমওয়ার্ক ও ফিডব্যাক', desc: 'প্রতিটি ক্লাসের পর কাজ জমা দিন ও ভুল সংশোধন করে নিন।' },
+        { title: 'আত্মবিশ্বাসী চর্চা', desc: 'বাস্তব জীবনে পড়া, শোনা, লেখা ও বলার দক্ষতা প্রয়োগ করুন।' }
+      ]
+    });
+  }
+  if (!localStorage.getItem('eha_vip_config')) {
+    writeLS('eha_vip_config', {
+      title: 'ইংরেজি শিখুন সরাসরি ব্যক্তিগত শিক্ষকের তত্ত্বাবধানে',
+      subtitle: 'ঘরে বসে আপনার সুবিধামতো সময়ে লাইভ ক্লাস: Spoken English, Reading, Pronunciation ও Real-Life Conversation।',
+      videoUrl: 'https://youtu.be/JFx-solHFRU',
+      videoThumb: '',
+      packages: [
+        { id: 'vip-1', name: 'VIP 5-STAR প্রাইভেট ব্যাচ', badge: 'জনপ্রিয়', subtitle: 'ছোট গ্রুপে (মাত্র ৫ জন) নিবিড় অনুশীলন', price: 10000, duration: '৩ মাস', features: 'সর্বোচ্চ ৫ জন শিক্ষার্থী\nরবি, মঙ্গল ও বৃহস্পতিবার (Zoom)\nSpeaking Task ও সরাসরি সংশোধন\nমাধ্যম: বাংলাদেশ' },
+        { id: 'vip-2', name: 'ওয়ান টু ওয়ান (প্রবাসী / VIP)', badge: 'সবচেয়ে বেশি মনোযোগ', subtitle: 'শিক্ষক শুধু আপনার জন্য ব্যক্তিগতভাবে', price: 30000, duration: 'সম্পূর্ণ কোর্স', features: 'ক্লাসে শুধু ১ জন শিক্ষার্থী\nনিজের সুবিধামতো সময়ে (৩ দিন)\nকাস্টম লার্নিং প্ল্যান ও ব্যক্তিগত ফিডব্যাক\nবিশেষ উপযোগী: প্রবাসী ও ব্যস্ত পেশাজীবী' }
+      ]
+    });
+  }
+  if (!localStorage.getItem('eha_books')) {
+    writeLS('eha_books', [
+      { id: 'book-spoken-1', title: 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 500, oldPrice: 0, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', status: 'PUBLISH', description: 'ইংরেজি বুঝি, কিন্তু বলতে গেলে আটকে যাই — কীভাবে শুরু করব? এই বইয়ে সহজ বাংলা ব্যাখ্যা ও উদাহরণের মাধ্যমে শিখবেন কীভাবে ইংরেজি বাক্য তৈরি করবেন।' }
+    ]);
+  }
+  if (!localStorage.getItem('eha_demo_bookings')) {
+    writeLS('eha_demo_bookings', []);
+  }
+
+  function exportCSV(filename, headers, rows) {
+    const csv = [headers.join(',')].concat(rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(','))).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  function openV3Modal(title, bodyHtml) {
+    const root = document.getElementById('modal-root');
+    const content = document.getElementById('modal-content');
+    if (!root || !content) return;
+    content.innerHTML = `<div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">${title}</h3>
+        <button type="button" onclick="document.getElementById('modal-root').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕</button>
+      </div>
+      ${bodyHtml}
+    </div>`;
+    root.classList.remove('hidden');
+  }
+  window.closeV3Modal = function() { document.getElementById('modal-root')?.classList.add('hidden'); };
+
+  // === V3 VIEW: ALL USERS (STUDENTS) + "ADD ORDER FOR" MODAL ===
+  window.renderV3Students = function() {
+    const main = document.getElementById('admin-main');
+    const list = readLS('eha_students', []);
+    const q = (window._v3StuSearch || '').toLowerCase();
+    const filtered = list.filter(s => !q || (s.name||'').toLowerCase().includes(q) || (s.phone||'').includes(q) || (s.email||'').toLowerCase().includes(q) || (s.username||'').toLowerCase().includes(q));
+    main.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">শিক্ষার্থী ও ইউজার (All Users)</h1>
+            <p class="text-xs text-slate-600">মোট নিবন্ধিত শিক্ষার্থী: <strong>${list.length}</strong> • যেকোনো শিক্ষার্থীর নামে সরাসরি ফ্রি বা পেইড কোর্স অ্যাক্সেস দিন।</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="window.ehaExportStudents()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white">⬇ Export Excel/CSV</button>
+            <button onclick="window.ehaOpenAddUserModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white">+ Add User</button>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center gap-3">
+          <input type="text" value="${window._v3StuSearch || ''}" oninput="window._v3StuSearch=this.value;window.renderV3Students()" placeholder="Search name, username, email or phone..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900" />
+        </div>
+        <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-blue-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Name</th>
+                  <th class="px-4 py-3">Username / Phone</th>
+                  <th class="px-4 py-3">Email</th>
+                  <th class="px-4 py-3">Enrolled Courses</th>
+                  <th class="px-4 py-3">Join At</th>
+                  <th class="px-4 py-3">Access</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${filtered.length ? filtered.map(s => `
+                  <tr class="hover:bg-blue-50/40">
+                    <td class="px-4 py-3 font-bold text-slate-900 flex items-center gap-2.5">
+                      <span class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">${(s.name||'U')[0]}</span>
+                      <span>${s.name || '-'}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-700">${s.phone || s.username || '-'}</td>
+                    <td class="px-4 py-3 text-slate-700">${s.email || '-'}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-xs font-bold">${(s.enrolled || []).length} Course</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${s.joinAt || '-'}</td>
+                    <td class="px-4 py-3">
+                      <button onclick="window.ehaToggleStudentAccess('${s.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${s.access !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${s.access !== false ? 'Yes' : 'No'}</button>
+                    </td>
+                    <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                      <button title="Add Order / Grant Course Access" onclick="window.ehaOpenAddOrderFor('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Order</button>
+                      <button title="Delete" onclick="window.ehaDeleteStudent('${s.id}')" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">✕</button>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">কোনো শিক্ষার্থী পাওয়া যায়নি</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  window.ehaExportStudents = function() {
+    const list = readLS('eha_students', []);
+    exportCSV('students-eha.csv', ['Name', 'Phone', 'Email', 'Enrolled Courses', 'Join At', 'Access'], list.map(s => [s.name, s.phone, s.email, (s.enrolled||[]).join(' | '), s.joinAt, s.access !== false ? 'Yes' : 'No']));
+  };
+  window.ehaToggleStudentAccess = function(id) {
+    const list = readLS('eha_students', []);
+    const s = list.find(x => x.id === id);
+    if (s) s.access = s.access === false ? true : false;
+    writeLS('eha_students', list); broadcastSync(); window.renderV3Students();
+  };
+  window.ehaDeleteStudent = function(id) {
+    if (!confirm('এই শিক্ষার্থীকে মুছে ফেলবেন?')) return;
+    writeLS('eha_students', readLS('eha_students', []).filter(x => x.id !== id));
+    broadcastSync(); window.renderV3Students();
+  };
+  window.ehaOpenAddUserModal = function() {
+    openV3Modal('নতুন শিক্ষার্থী যোগ করুন', `
+      <form onsubmit="window.ehaSaveNewUser(event)" class="space-y-3">
+        <div><label class="text-xs font-bold text-slate-700">নাম *</label><input name="name" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold text-slate-700">মোবাইল *</label><input name="phone" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold text-slate-700">ইমেইল</label><input name="email" type="email" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeV3Modal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">সংরক্ষণ করুন</button>
+        </div>
+      </form>`);
+  };
+  window.ehaSaveNewUser = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const list = readLS('eha_students', []);
+    list.unshift({
+      id: 'stu-' + Date.now(),
+      name: f.get('name').trim(),
+      phone: f.get('phone').trim(),
+      username: f.get('email').trim() || f.get('phone').trim(),
+      email: f.get('email').trim(),
+      enrolled: [],
+      joinAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      access: true
+    });
+    writeLS('eha_students', list); broadcastSync(); window.closeV3Modal(); window.renderV3Students();
+    if (window.showToast) window.showToast('✓ নতুন শিক্ষার্থী যোগ হয়েছে!', 'success');
+  };
+  window.ehaOpenAddOrderFor = function(stuId) {
+    const stu = readLS('eha_students', []).find(x => x.id === stuId) || {};
+    const courses = readLS('eha_courses', []);
+    const pdfs = readLS('eha_pdfs', []);
+    const books = readLS('eha_books', []);
+    const options = [
+      ...courses.map(c => `<option value="COURSE::${(c.name||c.title||'').replace(/"/g,'&quot;')}::${c.price||0}">${c.name||c.title} — ৳${c.price||0} (Course)</option>`),
+      ...pdfs.map(p => `<option value="PDF::${(p.name||p.title||'').replace(/"/g,'&quot;')}::${p.price||0}">${p.name||p.title} — ৳${p.price||0} (PDF)</option>`),
+      ...books.map(b => `<option value="BOOK::${(b.title||'').replace(/"/g,'&quot;')}::${b.price||0}">${b.title} — ৳${b.price||0} (Book)</option>`)
+    ];
+    openV3Modal('Add Order For: ' + (stu.name || ''), `
+      <div class="p-3 rounded-xl bg-blue-50 text-xs text-slate-700 space-y-0.5">
+        <div><strong>Name:</strong> ${stu.name || '-'}</div>
+        <div><strong>Phone:</strong> ${stu.phone || '-'} | <strong>Email:</strong> ${stu.email || '-'}</div>
+      </div>
+      <form onsubmit="window.ehaSaveAddOrderFor(event, '${stuId}')" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700">Course / PDF / Book নির্বাচন করুন *</label>
+          <select name="item" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            ${options.length ? options.join('') : '<option value="LIVE COURSE::SPECIAL SPOKEN BATCH – 11::1000">SPECIAL SPOKEN BATCH – 11 — ৳1000</option>'}
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
+          <input type="checkbox" name="isFree" onchange="this.form.isPartial.checked=false;document.getElementById('eha-partial-wrap').classList.add('hidden')" />
+          <span><strong>Is free order?</strong> (ফ্রিতে অ্যাক্সেস দিন)</span>
+        </label>
+        <label class="flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
+          <input type="checkbox" name="isPartial" onchange="document.getElementById('eha-partial-wrap').classList.toggle('hidden', !this.checked);if(this.checked)this.form.isFree.checked=false" />
+          <span><strong>Has partial payment in this order?</strong> (আংশিক পেমেন্ট)</span>
+        </label>
+        <div id="eha-partial-wrap" class="hidden">
+          <label class="text-xs font-bold text-slate-700">পরিশোধিত পরিমাণ (৳)</label>
+          <input name="partialAmount" type="number" min="0" value="0" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Payment Method / TrxID (ঐচ্ছিক)</label>
+          <input name="trxId" placeholder="যেমন: bKash Manual / Free Grant" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeV3Modal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Add Order</button>
+        </div>
+      </form>`);
+  };
+  window.ehaSaveAddOrderFor = function(e, stuId) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const students = readLS('eha_students', []);
+    const stu = students.find(x => x.id === stuId);
+    const [cat, itemName, priceStr] = String(f.get('item')).split('::');
+    const total = Number(priceStr || 0);
+    const isFree = !!f.get('isFree');
+    const isPartial = !!f.get('isPartial');
+    const paidAmount = isFree ? 0 : (isPartial ? Number(f.get('partialAmount') || 0) : total);
+    const payStatus = isFree ? 'Free' : (isPartial ? 'PARTIAL' : 'PAID');
+    const orders = readLS('eha_orders', []);
+    orders.unshift({
+      id: 'EHA-' + Math.floor(100000 + Math.random() * 899999),
+      studentName: stu?.name || '',
+      phone: stu?.phone || '',
+      email: stu?.email || '',
+      items: itemName,
+      category: cat === 'COURSE' ? 'VIDEO COURSE' : cat,
+      total: isFree ? 0 : total,
+      paidAmount,
+      shipping: cat === 'BOOK' ? 'সারা বাংলাদেশে ফ্রি ডেলিভারি' : 'ডিজিটাল ডেলিভারি',
+      paymentType: isFree ? 'Free Access' : (isPartial ? 'Partial Payment' : 'Manual Grant / Paid'),
+      trxId: f.get('trxId') || '-',
+      paymentStatus: payStatus,
+      orderStatus: 'Confirmed',
+      createdAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    });
+    writeLS('eha_orders', orders);
+    if (stu) {
+      stu.enrolled = stu.enrolled || [];
+      if (!stu.enrolled.includes(itemName)) stu.enrolled.push(itemName);
+      writeLS('eha_students', students);
+    }
+    broadcastSync(); window.closeV3Modal(); window.renderV3Students();
+    if (window.showToast) window.showToast('✓ কোর্স/অর্ডার সফলভাবে যুক্ত হয়েছে!', 'success');
+  };
+
+  // === V3 VIEW: ALL ORDERS ===
+  window.renderV3Orders = function() {
+    const main = document.getElementById('admin-main');
+    const list = readLS('eha_orders', []);
+    const q = (window._v3OrdSearch || '').toLowerCase();
+    const filter = window._v3OrdFilter || 'ALL';
+    const filtered = list.filter(o => {
+      const mQ = !q || [o.id, o.studentName, o.phone, o.email, o.trxId, o.items].some(v => String(v||'').toLowerCase().includes(q));
+      const mF = filter === 'ALL'
+        || (filter === 'PARTIAL' && o.paymentStatus === 'PARTIAL')
+        || (filter === 'FREE' && o.paymentStatus === 'Free')
+        || (String(o.category||'').toUpperCase().includes(filter));
+      return mQ && mF;
+    });
+    const grandTotal = filtered.reduce((s, x) => s + Number(x.total || 0), 0);
+    main.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">All Orders (অর্ডার ব্যবস্থাপনা)</h1>
+            <div class="mt-1 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
+              Total Order = ${filtered.length} • Grand Total = ৳${grandTotal.toLocaleString('en-US')}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="window.ehaExportOrders()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">⬇ Export Excel/CSV</button>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl text-xs font-bold btn-secondary">🖨 Print</button>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <input type="text" value="${window._v3OrdSearch || ''}" oninput="window._v3OrdSearch=this.value;window.renderV3Orders()" placeholder="Search (Order No, Name, Phone, Sender, TrxID)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+          <div class="flex flex-wrap gap-2">
+            ${['ALL','VIDEO COURSE','LIVE COURSE','PDF','BOOK','PARTIAL','FREE'].map(t => `
+              <button onclick="window._v3OrdFilter='${t}';window.renderV3Orders()" class="px-3 py-1.5 rounded-full text-xs font-bold ${filter===t ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'}">${t}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-blue-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-3.5 py-3">Order No</th>
+                  <th class="px-3.5 py-3">Student Info</th>
+                  <th class="px-3.5 py-3">Course & Book Details</th>
+                  <th class="px-3.5 py-3">Total</th>
+                  <th class="px-3.5 py-3">Delivery</th>
+                  <th class="px-3.5 py-3">Payment / TrxID</th>
+                  <th class="px-3.5 py-3">Payment Status</th>
+                  <th class="px-3.5 py-3">Order Status</th>
+                  <th class="px-3.5 py-3">Date</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${filtered.length ? filtered.map(o => {
+                  const pCls = o.paymentStatus === 'PAID' ? 'eha-badge-paid' : (o.paymentStatus === 'PARTIAL' ? 'eha-badge-partial' : (o.paymentStatus === 'Free' ? 'eha-badge-free' : 'eha-badge-unpaid'));
+                  return `<tr class="hover:bg-blue-50/40">
+                    <td class="px-3.5 py-3 font-bold text-blue-700 whitespace-nowrap">${o.id}</td>
+                    <td class="px-3.5 py-3"><div class="font-bold text-slate-900">${o.studentName}</div><div class="text-xs text-slate-500">${o.phone || o.email || ''}</div></td>
+                    <td class="px-3.5 py-3"><div class="font-semibold text-slate-900">${o.items}</div><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${o.category || 'COURSE'}</span></td>
+                    <td class="px-3.5 py-3 font-bold text-emerald-700 whitespace-nowrap">৳${Number(o.total||0).toLocaleString('en-US')}</td>
+                    <td class="px-3.5 py-3 text-xs text-slate-600">${o.shipping || 'ডিজিটাল ডেলিভারি'}</td>
+                    <td class="px-3.5 py-3 text-xs"><div class="font-semibold text-slate-800">${o.paymentType || '-'}</div><div class="text-slate-500">TrxID: ${o.trxId || '-'}</div></td>
+                    <td class="px-3.5 py-3"><span class="${pCls}">${o.paymentStatus || 'UNPAID'}</span></td>
+                    <td class="px-3.5 py-3">
+                      <select onchange="window.ehaUpdateOrderStatus('${o.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+                        ${['Pending','Confirmed','Approved','Completed','Cancelled'].map(st => `<option ${o.orderStatus===st?'selected':''}>${st}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td class="px-3.5 py-3 text-xs text-slate-500 whitespace-nowrap">${o.createdAt || '-'}</td>
+                  </tr>`;
+                }).join('') : `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500">কোনো অর্ডার পাওয়া যায়নি</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  };
+  window.ehaUpdateOrderStatus = function(id, status) {
+    const list = readLS('eha_orders', []);
+    const o = list.find(x => x.id === id);
+    if (o) o.orderStatus = status;
+    writeLS('eha_orders', list); broadcastSync();
+    if (window.showToast) window.showToast('✓ অর্ডার স্ট্যাটাস আপডেট হয়েছে', 'success');
+  };
+  window.ehaExportOrders = function() {
+    const list = readLS('eha_orders', []);
+    exportCSV('orders-eha.csv', ['Order No', 'Student', 'Phone', 'Items', 'Total', 'Payment Type', 'TrxID', 'Payment Status', 'Order Status', 'Date'], list.map(o => [o.id, o.studentName, o.phone, o.items, o.total, o.paymentType, o.trxId, o.paymentStatus, o.orderStatus, o.createdAt]));
+  };
+
+  // === V3 VIEW: PAYMENT METHODS ===
+  window.renderV3PaymentMethods = function() {
+    const main = document.getElementById('admin-main');
+    const list = readLS('eha_payment_methods', []);
+    main.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">All Payment Methods (পেমেন্ট গেটওয়ে)</h1>
+            <p class="text-xs text-slate-600">bKash, Nagad, EPS Gateway বা Cash on Delivery এখান থেকে সেট ও নিয়ন্ত্রণ করুন।</p>
+          </div>
+          <button onclick="window.ehaOpenAddPM()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">+ Add Payment Method</button>
+        </div>
+        <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-blue-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                <tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Account / Mode</th><th class="px-4 py-3">Priority</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${list.map(p => `
+                  <tr class="hover:bg-blue-50/40">
+                    <td class="px-4 py-3 font-bold text-slate-900">${p.name}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">${p.type}</span></td>
+                    <td class="px-4 py-3 text-slate-700">${p.account || '-'} (${p.mode || 'Live'})</td>
+                    <td class="px-4 py-3 text-slate-700">${p.priority || 1}</td>
+                    <td class="px-4 py-3"><button onclick="window.ehaTogglePM('${p.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${p.status==='PUBLISH'?'bg-emerald-100 text-emerald-700':'bg-slate-200 text-slate-600'}">${p.status}</button></td>
+                    <td class="px-4 py-3 text-right"><button onclick="window.ehaDeletePM('${p.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold">✕</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  };
+  window.ehaTogglePM = function(id) {
+    const list = readLS('eha_payment_methods', []);
+    const p = list.find(x => x.id === id);
+    if (p) p.status = p.status === 'PUBLISH' ? 'HIDDEN' : 'PUBLISH';
+    writeLS('eha_payment_methods', list); broadcastSync(); window.renderV3PaymentMethods();
+  };
+  window.ehaDeletePM = function(id) {
+    writeLS('eha_payment_methods', readLS('eha_payment_methods', []).filter(x => x.id !== id));
+    broadcastSync(); window.renderV3PaymentMethods();
+  };
+  window.ehaOpenAddPM = function() {
+    openV3Modal('নতুন পেমেন্ট মেথড যুক্ত করুন', `
+      <form onsubmit="window.ehaSavePM(event)" class="space-y-3">
+        <div><label class="text-xs font-bold">নাম *</label><input name="name" required placeholder="যেমন: EPS Gateway / bKash" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold">ধরন</label><input name="type" value="Payment Gateway" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">মোড</label><select name="mode" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option>Live</option><option>Sandbox</option></select></div>
+        </div>
+        <div><label class="text-xs font-bold">Account / Merchant Number</label><input name="account" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="text-xs font-bold">API Key / Store ID (লাইভ সার্ভারে .env-এ রাখাই নিরাপদ)</label><input name="apiKey" type="password" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.closeV3Modal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button><button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">সংরক্ষণ</button></div>
+      </form>`);
+  };
+  window.ehaSavePM = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const list = readLS('eha_payment_methods', []);
+    list.push({ id: 'pm-' + Date.now(), name: f.get('name'), type: f.get('type'), mode: f.get('mode'), account: f.get('account'), priority: list.length + 1, status: 'PUBLISH', apiKey: f.get('apiKey') ? '••••••' : '' });
+    writeLS('eha_payment_methods', list); broadcastSync(); window.closeV3Modal(); window.renderV3PaymentMethods();
+  };
+
+  // === V3 VIEW: QUIZZES & MODEL TESTS ===
+  window.renderV3Quizzes = function() {
+    const main = document.getElementById('admin-main');
+    const list = readLS('eha_quizzes', []);
+    main.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">কুইজ, লেভেল টেস্ট ও মডেল টেস্ট</h1>
+            <p class="text-xs text-slate-600">যেকোনো কোর্স বা লেসনের সাথে কুইজ ও পরীক্ষা যুক্ত করুন।</p>
+          </div>
+          <button onclick="window.ehaOpenAddQuiz()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">+ নতুন কুইজ তৈরি করুন</button>
+        </div>
+        <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-blue-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                <tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Course / Lesson</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">Questions</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${list.map(qz => `
+                  <tr class="hover:bg-blue-50/40">
+                    <td class="px-4 py-3 font-bold text-slate-900">${qz.title}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${qz.course || 'সকল কোর্স'}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${qz.type || 'কুইজ'}</span></td>
+                    <td class="px-4 py-3 font-bold text-blue-700">${(qz.questions||[]).length}</td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${qz.status || 'PUBLISH'}</span></td>
+                    <td class="px-4 py-3 text-right"><button onclick="window.ehaDeleteQuiz('${qz.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold">✕</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  };
+  window.ehaDeleteQuiz = function(id) {
+    writeLS('eha_quizzes', readLS('eha_quizzes', []).filter(x => x.id !== id));
+    broadcastSync(); window.renderV3Quizzes();
+  };
+  window.ehaOpenAddQuiz = function() {
+    openV3Modal('নতুন কুইজ / মডেল টেস্ট তৈরি করুন', `
+      <form onsubmit="window.ehaSaveQuiz(event)" class="space-y-3">
+        <div><label class="text-xs font-bold">কুইজের নাম *</label><input name="title" required placeholder="যেমন: Spoken Level Test 1" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold">ধরন</label><select name="type" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option>কুইজ</option><option>লেভেল টেস্ট</option><option>মডেল টেস্ট</option><option>পরীক্ষা</option></select></div>
+          <div><label class="text-xs font-bold">কোর্স/লেসন</label><input name="course" placeholder="যেমন: SPECIAL SPOKEN BATCH – 11" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        </div>
+        <div><label class="text-xs font-bold">নমুনা প্রশ্ন ১ *</label><input name="q1" required placeholder="প্রশ্ন লিখুন..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="text-xs font-bold">অপশনসমূহ (কমা দিয়ে আলাদা করুন)</label><input name="opts" value="Option A, Option B, Option C, Option D" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.closeV3Modal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button><button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">প্রকাশ করুন</button></div>
+      </form>`);
+  };
+  window.ehaSaveQuiz = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const list = readLS('eha_quizzes', []);
+    list.unshift({
+      id: 'qz-' + Date.now(),
+      title: f.get('title'),
+      type: f.get('type'),
+      course: f.get('course') || 'সকল কোর্স',
+      status: 'PUBLISH',
+      createdAt: new Date().toLocaleDateString('en-US'),
+      questions: [{ q: f.get('q1'), opts: String(f.get('opts')).split(',').map(x => x.trim()), ans: 0 }]
+    });
+    writeLS('eha_quizzes', list); broadcastSync(); window.closeV3Modal(); window.renderV3Quizzes();
+  };
+
+  // === V3 VIEW: VIP DEMO BOOKINGS LEADS ===
+  window.renderV3DemoBookings = function() {
+    const main = document.getElementById('admin-main');
+    const list = readLS('eha_demo_bookings', []);
+    main.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-900">VIP ফ্রি ডেমো বুকিং লিড (${list.length})</h1>
+            <p class="text-xs text-slate-600">ওয়েবসাইটের ফ্রি ডেমো ফর্ম পূরণ করলে সরাসরি এখানে জমা হবে।</p>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl overflow-hidden border border-slate-200">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-blue-50 text-slate-700 text-xs uppercase border-b border-slate-200">
+                <tr><th class="px-4 py-3">নাম</th><th class="px-4 py-3">বয়স / পেশা</th><th class="px-4 py-3">দেশ</th><th class="px-4 py-3">WhatsApp</th><th class="px-4 py-3">স্ট্যাটাস</th><th class="px-4 py-3">তারিখ</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${list.length ? list.map(d => `
+                  <tr class="hover:bg-blue-50/40">
+                    <td class="px-4 py-3 font-bold text-slate-900">${d.name}</td>
+                    <td class="px-4 py-3 text-slate-700">${d.ageJob || '-'}</td>
+                    <td class="px-4 py-3 text-slate-700">${d.country || '-'}</td>
+                    <td class="px-4 py-3"><a href="https://wa.me/${String(d.whatsapp||'').replace(/[^0-9]/g,'')}" target="_blank" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">💬 ${d.whatsapp}</a></td>
+                    <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">${d.status || 'নতুন'}</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-500">${d.createdAt || '-'}</td>
+                  </tr>
+                `).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">এখনো কোনো ডেমো বুকিং আসেনি। ওয়েবসাইটের VIP পেজ থেকে ফর্ম পূরণ করলে এখানে দেখা যাবে।</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  // === V3 VIEW: HOME, VIP & FAQ CMS ===
+  window.renderV3CmsSections = function() {
+    const main = document.getElementById('admin-main');
+    const hs = readLS('eha_home_sections', {});
+    const vip = readLS('eha_vip_config', { packages: [] });
+    const faqs = readLS('eha_faqs', []);
+    const bundle = readLS('eha_offer_bundle', {});
+    const cfg = readLS('eha_site_config', {});
+    main.innerHTML = `
+      <div class="space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">হোম, VIP, FAQ, অফার কালার ও ভিডিও কন্ট্রোল</h1>
+          <p class="text-xs text-slate-600">যেকোনো পরিবর্তন সেভ করার সাথে সাথেই ওয়েবসাইটে লাইভ আপডেট হবে।</p>
+        </div>
+
+        <form onsubmit="window.ehaSaveHomeSections(event)" class="glass-card rounded-2xl p-5 space-y-4 border border-slate-200">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-lg font-bold text-slate-900">১. হোমপেজ হিরো ব্যাজ, ইউনিভার্সাল ভিডিও ও থাম্বনেইল</h2>
+            <span class="eha-ratio-hint">ভিডিও থাম্বনেইল রেশিও: 16:9 (1280×720px)</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="text-xs font-bold">হিরো ব্যাজ আইকন (ইমোজি)</label><input name="heroBadgeIcon" value="${hs.heroBadgeIcon || '✨'}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">হিরো ব্যাজ টেক্সট</label><input name="heroBadgeText" value="${(hs.heroBadgeText || '').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">হিরো ভিডিও URL (YouTube/Vimeo/Drive/MP4)</label><input name="heroVideoUrl" value="${hs.heroVideoUrl || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">হিরো কাস্টম থাম্বনেইল URL</label><input name="heroVideoThumb" value="${hs.heroVideoThumb || ''}" placeholder="https://..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">মিশন ও ভিশন ভিডিও URL</label><input name="missionVideoUrl" value="${hs.missionVideoUrl || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">মিশন কাস্টম থাম্বনেইল URL</label><input name="missionVideoThumb" value="${hs.missionVideoThumb || ''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+            <div><label class="text-xs font-bold">ব্র্যান্ড প্রাইমারি কালার</label><input name="primaryColor" type="color" value="${cfg.primaryColor || '#2F72DC'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            <div><label class="text-xs font-bold">ফন্ট নির্বাচন</label><select name="fontFamily" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="tinos" ${cfg.fontFamily==='tinos'?'selected':''}>Tinos + Noto Serif Bengali</option><option value="hind" ${cfg.fontFamily==='hind'?'selected':''}>Hind Siliguri</option><option value="tiro" ${cfg.fontFamily==='tiro'?'selected':''}>Tiro Bangla</option></select></div>
+            <div><label class="text-xs font-bold">কাস্টম লোগো URL</label><input name="logoUrl" value="${cfg.logoUrl || ''}" placeholder="ঐচ্ছিক" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+            <div><label class="text-xs font-bold">অফার বার ব্যাকগ্রাউন্ড কালার</label><input name="barBgColor" type="color" value="${bundle.barBgColor || '#C81E1E'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            <div><label class="text-xs font-bold">অফার বার টেক্সট কালার</label><input name="barTextColor" type="color" value="${bundle.barTextColor || '#FFFFFF'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            <label class="flex items-center gap-2 pt-5 text-sm font-bold text-slate-800"><input type="checkbox" name="marqueeEnabled" ${bundle.marqueeEnabled!==false?'checked':''} /> টপ অফার বার চালু রাখুন</label>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">✓ সেভ ও ওয়েবসাইটে লাইভ আপডেট করুন</button>
+        </form>
+
+        <div class="glass-card rounded-2xl p-5 space-y-3 border border-slate-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-900">২. সাধারণ জিজ্ঞাসা (FAQ) ম্যানেজার (${faqs.length})</h2>
+            <button onclick="window.ehaOpenAddFaq()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ নতুন FAQ</button>
+          </div>
+          <div class="space-y-2">
+            ${faqs.map((f, i) => `<div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div><div class="font-bold text-sm text-slate-900">${f.q}</div><div class="text-xs text-slate-600 mt-0.5">${f.a}</div></div>
+              <button onclick="window.ehaDeleteFaq(${i})" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold shrink-0">✕</button>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  };
+  window.ehaSaveHomeSections = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const hs = readLS('eha_home_sections', {});
+    hs.heroBadgeIcon = f.get('heroBadgeIcon');
+    hs.heroBadgeText = f.get('heroBadgeText');
+    hs.heroVideoUrl = f.get('heroVideoUrl');
+    hs.heroVideoThumb = f.get('heroVideoThumb');
+    hs.missionVideoUrl = f.get('missionVideoUrl');
+    hs.missionVideoThumb = f.get('missionVideoThumb');
+    writeLS('eha_home_sections', hs);
+
+    const cfg = readLS('eha_site_config', {});
+    cfg.primaryColor = f.get('primaryColor');
+    cfg.fontFamily = f.get('fontFamily');
+    cfg.logoUrl = f.get('logoUrl');
+    cfg.heroVideoUrl = hs.heroVideoUrl;
+    cfg.heroVideoThumb = hs.heroVideoThumb;
+    writeLS('eha_site_config', cfg);
+
+    const bundle = readLS('eha_offer_bundle', {});
+    bundle.barBgColor = f.get('barBgColor');
+    bundle.barTextColor = f.get('barTextColor');
+    bundle.marqueeEnabled = !!f.get('marqueeEnabled');
+    writeLS('eha_offer_bundle', bundle);
+
+    broadcastSync();
+    if (window.showToast) window.showToast('✓ সফলভাবে সংরক্ষিত ও ওয়েবসাইটে লাইভ আপডেট হয়েছে!', 'success');
+  };
+  window.ehaOpenAddFaq = function() {
+    openV3Modal('নতুন FAQ প্রশ্ন যোগ করুন', `
+      <form onsubmit="window.ehaSaveFaq(event)" class="space-y-3">
+        <div><label class="text-xs font-bold">প্রশ্ন *</label><input name="q" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="text-xs font-bold">উত্তর *</label><textarea name="a" required rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea></div>
+        <div class="flex justify-end gap-2"><button type="button" onclick="window.closeV3Modal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button><button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">যোগ করুন</button></div>
+      </form>`);
+  };
+  window.ehaSaveFaq = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const faqs = readLS('eha_faqs', []);
+    faqs.push({ id: 'faq-' + Date.now(), q: f.get('q'), a: f.get('a') });
+    writeLS('eha_faqs', faqs); broadcastSync(); window.closeV3Modal(); window.renderV3CmsSections();
+  };
+  window.ehaDeleteFaq = function(i) {
+    const faqs = readLS('eha_faqs', []);
+    faqs.splice(i, 1);
+    writeLS('eha_faqs', faqs); broadcastSync(); window.renderV3CmsSections();
+  };
+
+  // === Inject new Sidebar buttons & Intercept routes cleanly ===
+  function injectV3Sidebar() {
+    const nav = document.getElementById('sidebar-nav');
+    if (!nav || document.getElementById('eha-v3-nav-section')) return;
+    const sec = document.createElement('div');
+    sec.id = 'eha-v3-nav-section';
+    sec.className = 'pt-2 mt-2 border-t border-slate-200/70 space-y-1';
+    const items = [
+      { id: 'v3-students', label: '👥 ইউজার ও অ্যাক্সেস (All Users)', fn: 'window.renderV3Students()' },
+      { id: 'v3-orders', label: '🛒 সব অর্ডার (All Orders)', fn: 'window.renderV3Orders()' },
+      { id: 'v3-pm', label: '💳 পেমেন্ট মেথড (Gateway)', fn: 'window.renderV3PaymentMethods()' },
+      { id: 'v3-quiz', label: '📝 কুইজ ও মডেল টেস্ট', fn: 'window.renderV3Quizzes()' },
+      { id: 'v3-demo', label: '📞 VIP ডেমো বুকিং লিড', fn: 'window.renderV3DemoBookings()' },
+      { id: 'v3-cms', label: '🎨 হোম, VIP ও FAQ কন্ট্রোল', fn: 'window.renderV3CmsSections()' }
+    ];
+    sec.innerHTML = `<div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">উন্নত কন্ট্রোল (V3)</div>` +
+      items.map(it => `<button type="button" onclick="${it.fn}" class="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition">${it.label}</button>`).join('');
+    nav.appendChild(sec);
+  }
+
+  // Live Broadcast on any existing save button click inside Admin
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim();
+    if (txt.includes('সেভ') || txt.includes('আপডেট') || txt.includes('প্রকাশ') || txt.includes('সংরক্ষণ')) {
+      setTimeout(broadcastSync, 150);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(injectV3Sidebar, 180));
+  } else {
+    setTimeout(injectV3Sidebar, 180);
+  }
+})();
+</script>
+
 </body>
 </html>

@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  font-family: "Hind Siliguri", sans-serif;
+  background-color: #0B1020;
+  color: #E5E7EB;
+  overflow-x: hidden;
+}
+
+.glass-nav {
+  background: rgba(16, 24, 40, 0.85);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+  background: linear-gradient(160deg, rgba(28, 39, 64, 0.72) 0%, rgba(21, 29, 48, 0.92) 100%);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #3B82F6 0%, #2F72DC 55%, #1D4ED8 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 20px rgba(47, 114, 220, 0.35);
+}
+
+.btn-secondary {
+  background: rgba(28, 39, 64, 0.9);
+  color: #E5E7EB;
+  border: 1px solid #29354B;
+}
+
+.input-dark {
+  background: #0F172A;
+  border: 1px solid #29354B;
+  color: #FFFFFF;
+}
+.input-dark:focus {
+  outline: none;
+  border-color: #2F72DC;
+}

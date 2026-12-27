@@ -1,55 +1,45 @@
 @echo off
-setlocal
-title English Hujur Academy - Setup and Run
-cd /d "%~dp0"
+chcp 65001 >nul
+title English Hujur Academy - Development Server
 
-echo ==============================================
-echo  English Hujur Academy - One-click setup
-echo ==============================================
+echo ========================================================
+echo   English Hujur Academy - Local Setup & Run Script
+echo ========================================================
+echo.
 
 where node >nul 2>nul
-if errorlevel 1 (
-  echo [ERROR] Node.js is not installed.
-  echo         Install the LTS version from https://nodejs.org then run this file again.
+if %errorlevel% neq 0 (
+  echo [ERROR] Node.js পাওয়া যায়নি! অনুগ্রহ করে https://nodejs.org থেকে Node.js LTS (18.18+) ইনস্টল করুন।
   pause
   exit /b 1
 )
 
 if not exist ".env" (
-  copy /Y ".env.example" ".env" >nul
-  echo [OK] .env created from .env.example
+  echo [INFO] .env ফাইল পাওয়া যায়নি — .env.example থেকে তৈরি করা হচ্ছে...
+  copy ".env.example" ".env" >nul
+  echo [INFO] অনুগ্রহ করে পরবর্তীতে .env ফাইলে আপনার JWT_SECRET ও আসল তথ্য আপডেট করুন।
 )
 
 if not exist "node_modules" (
-  echo [STEP] Installing packages with npm install - this can take a few minutes...
+  echo [INFO] Dependencies ইনস্টল হচ্ছে (npm install)...
   call npm install
-  if errorlevel 1 goto :fail
+  if %errorlevel% neq 0 (
+    echo [ERROR] npm install ব্যর্থ হয়েছে।
+    pause
+    exit /b 1
+  )
 )
 
-echo [STEP] Generating Prisma client...
+echo [INFO] Prisma Client তৈরি ও Database সেটআপ হচ্ছে...
 call npx prisma generate
-if errorlevel 1 goto :fail
-
-echo [STEP] Creating or updating the SQLite database...
 call npx prisma db push
-if errorlevel 1 goto :fail
 
-echo [STEP] Seeding courses, PDFs, FAQs and demo accounts...
+echo [INFO] প্রাথমিক ডেটা সিড করা হচ্ছে (npm run db:seed)...
 call npm run db:seed
-if errorlevel 1 goto :fail
 
 echo.
-echo [DONE] Website: http://localhost:3000
-echo        Demo student : student@englishhujur.demo / 12345678
-echo        Admin        : admin@englishhujur.com / ChangeMe123!
-echo        Press Ctrl+C in this window to stop the server.
+echo [SUCCESS] ডেভেলপমেন্ট সার্ভার চালু হচ্ছে: http://localhost:3000
+echo বন্ধ করতে এই উইন্ডোতে Ctrl+C চাপুন।
 echo.
-start "" powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 8; Start-Process 'http://localhost:3000'"
 call npm run dev
-goto :eof
-
-:fail
-echo.
-echo [ERROR] Setup stopped. Read the message above, fix it, then run start.bat again.
 pause
-exit /b 1

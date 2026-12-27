@@ -1,165 +1,221 @@
-/* English Hujur Academy - ডাটাবেস সিড
- * data/catalog.json থেকে কোর্স, পেইড PDF, ফ্রি রিসোর্স, FAQ, ফনিক্স, বুক/বান্ডেল কনফিগ ঢোকায়।
- * ডেমো শিক্ষার্থী ও অ্যাডমিন অ্যাকাউন্টও তৈরি করে। বারবার চালালেও নিরাপদ (upsert)।
- */
-const fs = require('fs');
-const path = require('path');
-const bcrypt = require('bcryptjs');
-const { PrismaClient } = require('@prisma/client');
+const { PrismaClient } = require("@prisma/client");
+const bcrypt = require("bcryptjs");
 
 const prisma = new PrismaClient();
-const root = path.join(__dirname, '..');
-const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data', 'catalog.json'), 'utf8'));
-
-// ছোট, বৈধ একটি PDF বানায় (ASCII টেক্সট)। আসল ফাইল দিয়ে এটি প্রতিস্থাপন করুন।
-function makePlaceholderPdf(lines) {
-  const esc = (s) => s.replace(/[\\()]/g, (c) => '\\' + c);
-  let stream = 'BT /F1 16 Tf 60 740 Td (' + esc(lines[0]) + ') Tj ET\n';
-  let y = 710;
-  for (const line of lines.slice(1)) {
-    stream += 'BT /F1 11 Tf 60 ' + y + ' Td (' + esc(line) + ') Tj ET\n';
-    y -= 18;
-  }
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    '<< /Length ' + Buffer.byteLength(stream, 'latin1') + ' >>\nstream\n' + stream + 'endstream',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ];
-  let out = '%PDF-1.4\n';
-  const offsets = [];
-  objects.forEach((body, i) => {
-    offsets.push(Buffer.byteLength(out, 'latin1'));
-    out += (i + 1) + ' 0 obj\n' + body + '\nendobj\n';
-  });
-  const xref = Buffer.byteLength(out, 'latin1');
-  out += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
-  offsets.forEach((o) => { out += String(o).padStart(10, '0') + ' 00000 n \n'; });
-  out += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
-  return Buffer.from(out, 'latin1');
-}
-
-function ensurePdfFile(fileName, id, title) {
-  const dir = path.join(root, 'storage', 'pdfs');
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, fileName);
-  if (!fs.existsSync(file)) {
-    fs.writeFileSync(file, makePlaceholderPdf([
-      'English Hujur Academy - ' + id,
-      'Placeholder file for: ' + title,
-      'Replace this file with the real PDF (same name) in storage/pdfs/.',
-    ]));
-  }
-}
 
 async function main() {
-  // কোর্স
-  for (const [i, c] of catalog.courses.entries()) {
+  console.log("Seeding English Hujur Academy database...");
+
+  // Grounded Courses from https://englishhujuracademy.com/
+  const courses = [
+    {
+      slug: "special-spoken-batch-11",
+      name: "SPECIAL SPOKEN BATCH – 11",
+      category: "স্পোকেন ইংলিশ",
+      courseType: "লাইভ ব্যাচ (Zoom)",
+      shortDesc: "একদম Basic থেকে Spoken English শিখুন — Grammar, Pronunciation, Vocabulary ও Speaking Practice।",
+      description: "মেয়াদ: ২.৫ মাস | ২৫টি লাইভ ক্লাস | শনি, সোম ও বুধবার, রাত ৯টা–১০টা (Zoom) | শুরু: ১ নভেম্বর ২০২৬।",
+      duration: "২.৫ মাস",
+      classCount: "২৫টি লাইভ ক্লাস",
+      schedule: "শনি, সোম ও বুধবার, রাত ৯টা–১০টা",
+      price: 1000,
+      oldPrice: 2000,
+      imageUrl: "/images/hero-workspace.jpg",
+      isPublished: true,
+      isVerified: true,
+    },
+    {
+      slug: "vip-5-star-spoken-batch-3",
+      name: "VIP 5-STAR SPOKEN ENGLISH — BATCH 3",
+      category: "স্পোকেন ইংলিশ",
+      courseType: "ভিআইপি প্রাইভেট গ্রুপ (মাত্র ৫ জন)",
+      shortDesc: "মাত্র ৫ জন শিক্ষার্থী নিয়ে নিবিড় প্রাইভেট ব্যাচ — Real-Life Conversation, Fluency ও Personal Guidance।",
+      description: "রবি, মঙ্গল ও বৃহস্পতিবার (Zoom) | মেয়াদ: ৩ মাস | আসনসংখ্যা: মাত্র ৫ জন। [ক্লাস সংখ্যা ও ছাড় নীতি যাচাইযোগ্য]",
+      duration: "৩ মাস",
+      classCount: "[ক্লাস সংখ্যা যাচাইযোগ্য]",
+      schedule: "রবি, মঙ্গল ও বৃহস্পতিবার",
+      price: 10000,
+      oldPrice: null,
+      imageUrl: "/images/coaching-visual.jpg",
+      isPublished: true,
+      isVerified: false,
+    },
+    {
+      slug: "probashi-english-vip-one-to-one",
+      name: "প্রবাসী ইংলিশ — ভিআইপি ওয়ান-টু-ওয়ান কোর্স",
+      category: "ওয়ান-টু-ওয়ান কোচিং",
+      courseType: "১-টু-১ পার্সোনাল কোচিং",
+      shortDesc: "প্রবাসী ভাই-বোনদের জন্য নিজের সুবিধামতো সময়ে ওয়ান-টু-ওয়ান ক্লাস।",
+      description: "ব্যক্তিগত সময়সূচি ও লক্ষ্য অনুযায়ী পাঠ পরিকল্পনা। [সঠিক মেয়াদ ও ক্লাস সংখ্যা যাচাইযোগ্য]",
+      duration: "[মেয়াদ যাচাইযোগ্য]",
+      classCount: "[ক্লাস সংখ্যা যাচাইযোগ্য]",
+      schedule: "নিজের সুবিধামতো সময়ে",
+      price: 30000,
+      oldPrice: null,
+      imageUrl: "/images/coaching-visual.jpg",
+      isPublished: true,
+      isVerified: false,
+    },
+    {
+      slug: "english-reading-live-course",
+      name: "ইংলিশ রিডিং লাইভ কোর্স",
+      category: "ইংলিশ রিডিং",
+      courseType: "লাইভ ব্যাচ (সর্বোচ্চ ২০ জন)",
+      shortDesc: "অক্ষরের সাউন্ড থেকে শব্দ, ছোট বাক্য ও অনুচ্ছেদ পড়া — লাইভ ক্লাসে সরাসরি ভুল সংশোধন।",
+      description: "২ মাসে ২৪টি লাইভ ক্লাস। সপ্তাহে ৩ দিন, বাংলাদেশ সময় রাত ৯টা–১০টা। ব্যাচে সর্বোচ্চ ২০ জন।",
+      duration: "২ মাস",
+      classCount: "২৪টি লাইভ ক্লাস",
+      schedule: "সপ্তাহে ৩ দিন, রাত ৯টা–১০টা",
+      price: 2000,
+      oldPrice: 4000,
+      imageUrl: "/images/hero-workspace.jpg",
+      isPublished: true,
+      isVerified: true,
+    },
+    {
+      slug: "english-reading-recorded-course",
+      name: "ইংলিশ রিডিং পারি না — রেকর্ডেড কোর্স",
+      category: "ইংলিশ রিডিং",
+      courseType: "রেকর্ডেড কোর্স (আজীবন অ্যাক্সেস)",
+      shortDesc: "ABC ও অক্ষরের সাউন্ড থেকে শুরু করে শব্দ ও বাক্য পড়া — প্রতিটি ক্লাসের সাথে হোমওয়ার্কসহ।",
+      description: "এককালীন ১,০০০ টাকা। আজীবন অ্যাক্সেস। [মোট ভিডিও সংখ্যা যাচাইযোগ্য]",
+      duration: "আজীবন অ্যাক্সেস",
+      classCount: "[মোট ভিডিও সংখ্যা যাচাইযোগ্য]",
+      schedule: "যেকোনো সময়",
+      price: 1000,
+      oldPrice: null,
+      imageUrl: "/images/pdf-tablet.jpg",
+      isPublished: true,
+      isVerified: false,
+    },
+    {
+      slug: "special-spoken-batch-09-recorded",
+      name: "Special Spoken English – Batch-09 (Recorded Course)",
+      category: "রেকর্ডেড কোর্স",
+      courseType: "রেকর্ডেড কোর্স + PDF Notes",
+      shortDesc: "Batch-09-এর সম্পূর্ণ রেকর্ড করা ক্লাস, PDF Notes ও শিক্ষা উপকরণ মাত্র ৩০০ টাকায়।",
+      description: "২৮টি রেকর্ডেড ক্লাস, PDF Notes ও অনুশীলন উপকরণ।",
+      duration: "নিজের গতিতে শিখুন",
+      classCount: "২৮টি ক্লাস",
+      schedule: "যেকোনো সময়",
+      price: 300,
+      oldPrice: 1000,
+      imageUrl: "/images/pdf-tablet.jpg",
+      isPublished: true,
+      isVerified: true,
+    },
+  ];
+
+  for (const c of courses) {
     await prisma.course.upsert({
-      where: { id: c.id },
-      create: { id: c.id, name: c.name, category: c.category, price: c.price, oldPrice: c.oldPrice ?? null, sortOrder: i, data: JSON.stringify(c) },
-      update: { name: c.name, category: c.category, price: c.price, oldPrice: c.oldPrice ?? null, sortOrder: i, data: JSON.stringify(c) },
+      where: { slug: c.slug },
+      update: c,
+      create: c,
     });
   }
 
-  // পেইড PDF
-  for (const [i, p] of catalog.paidPdfs.entries()) {
-    const fileName = p.id + '.pdf';
-    ensurePdfFile(fileName, p.id, p.name);
-    await prisma.paidPdf.upsert({
-      where: { id: p.id },
-      create: { id: p.id, name: p.name, category: p.category, price: p.price, fileName, sortOrder: i, data: JSON.stringify(p) },
-      update: { name: p.name, category: p.category, price: p.price, fileName, sortOrder: i, data: JSON.stringify(p) },
+  // Grounded Paid PDF Products from https://englishhujuracademy.com/
+  const pdfs = [
+    {
+      slug: "30-day-practical-english-routine-pdf",
+      title: "৩০ দিনে ইংরেজি শেখার প্র্যাকটিক্যাল রুটিন | PDF",
+      category: "স্টাডি রুটিন",
+      edition: "1st Edition",
+      fileType: "PDF",
+      previewPages: 5,
+      description: "নিয়মিত অনুশীলনের অভাব দূর করতে ৩০ দিনের একটি বাস্তবভিত্তিক পরিকল্পনা।",
+      price: 50,
+      coverUrl: "/images/pdf-tablet.jpg",
+      storageKey: "private-pdfs/30-day-routine.pdf",
+      isPublished: true,
+    },
+    {
+      slug: "facebook-youtube-all-pdfs-bundle",
+      title: "ফেসবুক ও ইউটিউব ক্লাসের সকল PDF একসাথে",
+      category: "ক্লাস নোটস",
+      edition: "1st Edition",
+      fileType: "PDF বান্ডেল",
+      previewPages: 0,
+      description: "English Hujur Academy-এর ফেসবুক ও ইউটিউব ক্লাসগুলোর সকল PDF একত্রে।",
+      price: 10,
+      coverUrl: "/images/pdf-tablet.jpg",
+      storageKey: "private-pdfs/social-bundle.pdf",
+      isPublished: true,
+    },
+    {
+      slug: "english-for-digital-marketers",
+      title: "English For Digital Marketers",
+      category: "পেশাগত ইংরেজি",
+      edition: "1st Edition",
+      fileType: "PDF [ধরন যাচাইযোগ্য]",
+      previewPages: 0,
+      description: "ডিজিটাল মার্কেটিং ও ক্লায়েন্ট যোগাযোগে প্রয়োজনীয় ব্যবহারিক ইংরেজি।",
+      price: 99,
+      coverUrl: "/images/coaching-visual.jpg",
+      storageKey: "private-pdfs/english-for-digital-marketers.pdf",
+      isPublished: true,
+    },
+  ];
+
+  for (const p of pdfs) {
+    await prisma.pdfProduct.upsert({
+      where: { slug: p.slug },
+      update: p,
+      create: p,
     });
   }
 
-  // ফ্রি রিসোর্স
-  for (const [i, r] of catalog.freeResources.entries()) {
-    const fileName = r.id + '.pdf';
-    ensurePdfFile(fileName, r.id, r.name);
+  // Free Resource Templates
+  const freeItems = [
+    {
+      slug: "daily-vocabulary-list-template",
+      title: "দৈনন্দিন ভোকাবুলারি তালিকা (টেমপ্লেট)",
+      category: "ভোকাবুলারি",
+      format: "PDF",
+      description: "প্রাথমিক পর্যায়ে বহুল ব্যবহৃত শব্দ ও বাংলা অর্থ — অ্যাডমিন প্যানেল থেকে মূল ফাইল যুক্ত করুন।",
+      isPublished: true,
+    },
+    {
+      slug: "phonics-letter-sounds-template",
+      title: "ফনিক্স ও অক্ষরের সাউন্ড গাইড (টেমপ্লেট)",
+      category: "রিডিং প্র্যাকটিস",
+      format: "PDF",
+      description: "২৬টি বর্ণের মৌলিক ধ্বনি ও সাউন্ড ব্লেন্ডিং অনুশীলনের প্রাথমিক শিট।",
+      isPublished: true,
+    },
+  ];
+
+  for (const f of freeItems) {
     await prisma.freeResource.upsert({
-      where: { id: r.id },
-      create: { id: r.id, name: r.name, category: r.category, fileName, sortOrder: i, data: JSON.stringify(r) },
-      update: { name: r.name, category: r.category, fileName, sortOrder: i, data: JSON.stringify(r) },
+      where: { slug: f.slug },
+      update: f,
+      create: f,
     });
   }
 
-  // FAQ, ফনিক্স স্টেপ, বুক ও বান্ডেল কনফিগ
-  for (const [i, f] of catalog.faqs.entries()) {
-    await prisma.contentItem.upsert({
-      where: { id: 'faq-' + i },
-      create: { id: 'faq-' + i, kind: 'faq', sortOrder: i, data: JSON.stringify(f) },
-      update: { sortOrder: i, data: JSON.stringify(f) },
-    });
-  }
-  for (const [i, s] of catalog.phonicsSteps.entries()) {
-    await prisma.contentItem.upsert({
-      where: { id: 'phonics-' + i },
-      create: { id: 'phonics-' + i, kind: 'phonics', sortOrder: i, data: JSON.stringify(s) },
-      update: { sortOrder: i, data: JSON.stringify(s) },
-    });
-  }
-  for (const [id, value] of [['bookLanding', catalog.bookLanding], ['bundle', catalog.bundle]]) {
-    await prisma.contentItem.upsert({
-      where: { id },
-      create: { id, kind: 'config', sortOrder: 0, data: JSON.stringify(value) },
-      update: { data: JSON.stringify(value) },
-    });
-  }
-
-  // ডেমো অ্যাকাউন্ট (প্রোডাকশনে অবশ্যই পাসওয়ার্ড বদলান)
-  const studentHash = await bcrypt.hash('12345678', 10);
-  const student = process.env.SKIP_DEMO === '1' ? null : await prisma.user.upsert({
-    where: { email: 'student@englishhujur.demo' },
-    create: {
-      name: 'শিক্ষার্থী (ডেমো)',
-      email: 'student@englishhujur.demo',
-      phone: '01700000000',
-      passwordHash: studentHash,
-      role: 'student',
-    },
-    update: {},
-  });
-  if (student) for (const courseId of ['c-spoken-11', 'c-reading-live']) {
-    await prisma.enrollment.upsert({
-      where: { userId_courseId: { userId: student.id, courseId } },
-      create: { userId: student.id, courseId },
-      update: {},
-    });
-  }
-  if (student) await prisma.pdfPurchase.upsert({
-    where: { userId_pdfId: { userId: student.id, pdfId: 'pdf-30day' } },
-    create: { userId: student.id, pdfId: 'pdf-30day' },
-    update: {},
-  });
-
-  // প্রোডাকশনে ADMIN_EMAIL ও ADMIN_PASSWORD env দিয়ে নিজের অ্যাডমিন তৈরি করুন
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@englishhujur.com').toLowerCase();
-  const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe123!', 10);
+  // Demo Accounts (Password must be changed before production!)
+  const demoPass = await bcrypt.hash("ChangeMe123!", 10);
   await prisma.user.upsert({
-    where: { email: adminEmail },
+    where: { email: "student@example.com" },
+    update: {},
     create: {
-      name: 'অ্যাডমিন',
-      email: adminEmail,
-      phone: '01627726956',
-      passwordHash: adminHash,
-      role: 'admin',
+      name: "ডেমো শিক্ষার্থী",
+      email: "student@example.com",
+      phone: "01700000000",
+      passwordHash: demoPass,
+      role: "STUDENT",
+      isVerified: true,
     },
-    update: { passwordHash: adminHash, role: 'admin' },
   });
 
-  const counts = {
-    courses: await prisma.course.count(),
-    paidPdfs: await prisma.paidPdf.count(),
-    freeResources: await prisma.freeResource.count(),
-    contentItems: await prisma.contentItem.count(),
-  };
-  console.log('Seed complete:', counts);
-  if (student) console.log('Demo student : student@englishhujur.demo / 12345678');
-  console.log('Admin        : ' + adminEmail + (process.env.ADMIN_PASSWORD ? ' (ADMIN_PASSWORD থেকে)' : ' / ChangeMe123! (ডিফল্ট — বদলান)'));
+  console.log("Seed completed successfully!");
 }
 
 main()
-  .catch((e) => { console.error(e); process.exit(1); })
-  .finally(() => prisma.$disconnect());
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
