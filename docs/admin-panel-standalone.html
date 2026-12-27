@@ -2126,6 +2126,24 @@
       } catch (e) {}
     }
 
+    
+    /* EHA_V12: Expose closure state globally & hydrate from localStorage */
+    window.__ehaStateExposed = true;
+    window.state = state;
+    try {
+      const savedPdfs = JSON.parse(localStorage.getItem('eha_pdfs') || 'null');
+      if (Array.isArray(savedPdfs) && savedPdfs.length > 0) {
+        state.pdfs = savedPdfs;
+      }
+      const savedBooks = JSON.parse(localStorage.getItem('eha_books') || 'null');
+      if (Array.isArray(savedBooks) && savedBooks.length > 0 && Array.isArray(state.books)) {
+        state.books = savedBooks;
+      }
+      const savedCourses = JSON.parse(localStorage.getItem('eha_courses') || 'null');
+      if (Array.isArray(savedCourses) && savedCourses.length > 0 && Array.isArray(state.courses)) {
+        state.courses = savedCourses;
+      }
+    } catch (_) {}
     function renderMain() {
       const main = document.getElementById('admin-main');
       switch (state.page) {
@@ -4508,6 +4526,394 @@
   };
 })();
 </script>
+
+<!-- EHA_V12_ADMIN_FIX_START -->
+<script>
+(function() {
+  function v12ReadLS(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const p = JSON.parse(raw);
+      return p == null ? fallback : p;
+    } catch (_) { return fallback; }
+  }
+
+  function v12WriteLS(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+      try {
+        const ch = new BroadcastChannel('eha_live_sync');
+        ch.postMessage({ type: 'cms_update', key, ts: Date.now() });
+        ch.close();
+      } catch (_) {}
+      return true;
+    } catch (err) {
+      if (typeof toast === 'function') {
+        toast('স্টোরেজ সীমা পূর্ণ! ছোট সাইজের ছবি (JPG/WebP) ব্যবহার করুন।', 'error');
+      }
+      return false;
+    }
+  }
+
+  // Compress uploaded image files via canvas so base64 never exceeds localStorage quota
+  window.v12CompressImageFile = function(file, maxW, maxH, quality, cb) {
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        let w = img.width, h = img.height;
+        const scale = Math.min(1, maxW / w, maxH / h);
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          cb(canvas.toDataURL('image/jpeg', quality || 0.82));
+        } catch (_) {
+          cb(ev.target.result);
+        }
+      };
+      img.onerror = function() { cb(ev.target.result); };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function v12GetPdfList() {
+    const fromState = (window.state && Array.isArray(window.state.pdfs)) ? window.state.pdfs : [];
+    const fromLS = v12ReadLS('eha_pdfs', null);
+    if (Array.isArray(fromLS) && fromLS.length > 0) {
+      return fromLS.map(x => ({ ...x }));
+    }
+    return fromState.map(x => ({ ...x }));
+  }
+
+  // Keep state.pdfs synced right before rendering
+  function v12SyncStatePdfs(list) {
+    if (window.state) window.state.pdfs = list;
+  }
+
+  // Override ehaV5OpenRichPdfModal with live preview + auto-compressed upload + real state merge
+  window.ehaV5OpenRichPdfModal = function(pdfId) {
+    const list = v12GetPdfList();
+    const p = pdfId ? (list.find(x => String(x.id) === String(pdfId)) || {}) : {};
+    const previews = Array.isArray(p.previewImages) ? p.previewImages : [];
+    window._v5PdfPreviews = [...previews];
+    window._v5PdfCover = p.cover || p.image || '';
+
+    const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    const previewThumbsHtml = () => (window._v5PdfPreviews || []).map((img, i) => `
+      <div class="relative w-14 h-20 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0">
+        <img src="${img}" class="w-full h-full object-cover"/>
+        <button type="button" onclick="window._v5PdfPreviews.splice(${i},1); window.v12RefreshPdfGallery()" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">×</button>
+      </div>
+    `).join('');
+
+    window.v12RefreshPdfGallery = function() {
+      const box = document.getElementById('v12-preview-thumbs');
+      if (box) box.innerHTML = previewThumbsHtml() || '<span class="text-[11px] text-slate-400">কোনো প্রিভিউ পেজ যোগ করা হয়নি</span>';
+    };
+
+    window.v12HandlePdfCoverPick = function(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      window.v12CompressImageFile(file, 600, 800, 0.82, function(dataUrl) {
+        window._v5PdfCover = dataUrl;
+        const img = document.getElementById('v12-cover-preview');
+        const txt = document.getElementById('v12-cover-url');
+        if (img) { img.src = dataUrl; img.classList.remove('hidden'); }
+        if (txt) txt.value = '';
+        if (typeof toast === 'function') toast('✓ কভার ছবি প্রস্তুত হয়েছে (Save চাপুন)', 'success');
+      });
+    };
+
+    window.v12HandlePdfGalleryPick = function(input) {
+      const files = Array.from((input && input.files) || []).slice(0, 10 - (window._v5PdfPreviews || []).length);
+      if (!files.length) return;
+      let done = 0;
+      files.forEach(file => {
+        window.v12CompressImageFile(file, 650, 900, 0.78, function(dataUrl) {
+          window._v5PdfPreviews.push(dataUrl);
+          done++;
+          if (done === files.length) {
+            window.v12RefreshPdfGallery();
+            if (typeof toast === 'function') toast(`✓ ${files.length}টি প্রিভিউ পেজ যোগ হয়েছে`, 'success');
+          }
+        });
+      });
+    };
+
+    const html = `
+      <form onsubmit="window.ehaV5SaveRichPdf(event, '${esc(pdfId || '')}')" class="space-y-4">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700">Product Type *</label>
+            <select name="productType" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900">
+              <option ${(p.productType||'PDF')==='PDF'?'selected':''}>PDF</option>
+              <option ${p.productType==='Lecture Sheet'?'selected':''}>Lecture Sheet</option>
+              <option ${p.productType==='Printed Book'?'selected':''}>Printed Book</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">Category *</label>
+            <input name="category" value="${esc(p.category || 'স্টাডি রুটিন')}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700">PDF / প্রোডাক্ট শিরোনাম *</label>
+          <input name="title" value="${esc(p.title || '')}" required placeholder="যেমন: ৩০ দিনে ইংরেজি শেখার রুটিন | PDF" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700">ফাইলের নাম</label>
+            <input name="fileName" value="${esc(p.fileName || 'study-guide.pdf')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">সংস্করণ</label>
+            <input name="edition" value="${esc(p.edition || '১ম সংস্করণ')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">লেখক</label>
+            <input name="author" value="${esc(p.author || 'Hafez Kawsar')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">স্ট্যাটাস</label>
+            <select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900">
+              <option value="Publish" ${(p.status||'Publish')==='Publish'?'selected':''}>Publish</option>
+              <option value="Draft" ${p.status==='Draft'?'selected':''}>Draft</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700">Sale Price (৳) *</label>
+            <input name="price" type="number" min="0" value="${Number(p.price ?? 50)}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">Old/Cost Price (৳)</label>
+            <input name="oldPrice" type="number" min="0" value="${Number(p.oldPrice ?? 0)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">Available Quantity</label>
+            <input name="qty" type="number" min="0" value="${Number(p.qty ?? 1000)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700">Short Description (কার্ডে দেখাবে)</label>
+          <input name="shortDesc" value="${esc(p.shortDesc || p.desc || '')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900"/>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-slate-700">Full Description</label>
+          <textarea name="fullDesc" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900">${esc(p.fullDesc || '')}</textarea>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <div class="text-sm font-extrabold text-slate-900">মিডিয়া গ্যালারি ও প্রিভিউ পেজ আপলোড</div>
+
+          <div>
+            <label class="text-xs font-bold text-slate-700">কভার থাম্বনেইল <span class="text-blue-700">(রেশিও: 3:4 • 600×800px Portrait)</span></label>
+            <div class="mt-2 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <img id="v12-cover-preview" src="${esc(window._v5PdfCover || '')}" class="w-16 h-20 rounded-xl object-cover border border-blue-200 bg-white ${window._v5PdfCover ? '' : 'hidden'}"/>
+              <div class="flex-1 w-full space-y-2">
+                <input type="file" accept="image/*" onchange="window.v12HandlePdfCoverPick(this)" class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-bold"/>
+                <input id="v12-cover-url" name="coverUrl" value="${(window._v5PdfCover && !String(window._v5PdfCover).startsWith('data:')) ? esc(window._v5PdfCover) : ''}" oninput="if(this.value.trim()){const im=document.getElementById('v12-cover-preview');if(im){im.src=this.value.trim();im.classList.remove('hidden');}}" placeholder="অথবা ছবির লিংক পেস্ট করুন..." class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white text-slate-900"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-blue-200/70">
+            <label class="text-xs font-bold text-slate-700">একটু পড়ুন — প্রিভিউ পেজসমূহ (সর্বোচ্চ ১০টি ছবি) <span class="text-blue-700">(রেশিও: A4 বা 3:4 • 600×850px)</span></label>
+            <input type="file" accept="image/*" multiple onchange="window.v12HandlePdfGalleryPick(this)" class="mt-2 block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-bold"/>
+            <div id="v12-preview-thumbs" class="mt-2 flex flex-wrap gap-2">
+              ${previewThumbsHtml() || '<span class="text-[11px] text-slate-400">কোনো প্রিভিউ পেজ যোগ করা হয়নি</span>'}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-blue-200/70">
+            <label class="text-xs font-bold text-slate-700">মূল PDF ফাইলের ডাউনলোড লিংক (Google Drive / Vercel Blob / URL)</label>
+            <input name="fileUrl" value="${esc(p.fileUrl || '')}" placeholder="https://..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-900"/>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm bg-white hover:bg-slate-50">বাতিল</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow">Save (Publish)</button>
+        </div>
+      </form>
+    `;
+    openModal(pdfId ? 'PDF / প্রোডাক্ট ও মিডিয়া গ্যালারি সম্পাদনা' : 'নতুন PDF / বই / লেকচার শিট যোগ করুন', html);
+  };
+
+  window.ehaV5SaveRichPdf = function(e, pdfId) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const list = v12GetPdfList();
+    const urlInput = String(f.get('coverUrl') || '').trim();
+    const existing = pdfId ? list.find(x => String(x.id) === String(pdfId)) : null;
+    const cover = urlInput || window._v5PdfCover || (existing && (existing.cover || existing.image)) || '';
+
+    const item = {
+      ...(existing || {}),
+      id: pdfId || ('pdf-' + Date.now()),
+      productType: String(f.get('productType') || 'PDF'),
+      category: String(f.get('category') || 'স্টাডি রুটিন'),
+      title: String(f.get('title') || '').trim(),
+      fileName: String(f.get('fileName') || (existing && existing.fileName) || 'study-guide.pdf'),
+      fileSize: (existing && existing.fileSize) || 'PDF',
+      edition: String(f.get('edition') || '১ম সংস্করণ'),
+      author: String(f.get('author') || 'Hafez Kawsar'),
+      status: String(f.get('status') || 'Publish'),
+      price: Number(f.get('price') || 0),
+      oldPrice: Number(f.get('oldPrice') || 0),
+      qty: Number(f.get('qty') || 1000),
+      shortDesc: String(f.get('shortDesc') || ''),
+      desc: String(f.get('shortDesc') || ''),
+      fullDesc: String(f.get('fullDesc') || ''),
+      cover: cover,
+      image: cover,
+      previewImages: Array.isArray(window._v5PdfPreviews) ? [...window._v5PdfPreviews] : [],
+      previewPages: Array.isArray(window._v5PdfPreviews) ? window._v5PdfPreviews.length : 0,
+      fileUrl: String(f.get('fileUrl') || '')
+    };
+
+    const idx = list.findIndex(x => String(x.id) === String(item.id));
+    if (idx >= 0) list[idx] = item;
+    else list.unshift(item);
+
+    // Save to localStorage + UPDATE LIVE closure state.pdfs IMMEDIATELY!
+    const ok = v12WriteLS('eha_pdfs', list);
+    v12SyncStatePdfs(list);
+    if (typeof closeModal === 'function') closeModal();
+    if (typeof renderMain === 'function') renderMain();
+    if (ok && typeof toast === 'function') {
+      toast('✓ PDF ও ছবি সফলভাবে সংরক্ষিত হয়েছে!', 'success');
+    }
+  };
+
+  window.openPdfFormModal = function(id) {
+    window.ehaV5OpenRichPdfModal(id);
+  };
+})();
+</script>
+<!-- EHA_V12_ADMIN_FIX_END -->
+
+<!-- EHA_V13_PERM_SIDEBAR_START -->
+<style>
+  /* Hide old ephemeral injected copy inside #sidebar-nav so there are NEVER duplicates or flickering */
+  #sidebar-nav #eha-v3-sidebar-extra,
+  #sidebar-nav #v3-sidebar-extra,
+  #sidebar-nav .eha-v3-sidebar-extra {
+    display: none !important;
+  }
+  #eha-permanent-adv-nav button.v13-adv-active {
+    background: linear-gradient(135deg, #dbeafe, #eff6ff) !important;
+    color: #1d4ed8 !important;
+    border-color: rgba(37, 99, 235, 0.35) !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+  }
+</style>
+<script>
+(function() {
+  const V13_ADV_ITEMS = [
+    { id: 'adv-fullsite', label: '🌐 সম্পূর্ণ ওয়েবসাইট এডিটর', cls: 'bg-blue-50 text-blue-700 hover:bg-blue-100', run: () => window.renderV6FullSiteEditor && window.renderV6FullSiteEditor() },
+    { id: 'adv-users',    label: '👥 ইউজার ও অ্যাক্সেস (All Users)', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV3Students && window.renderV3Students() },
+    { id: 'adv-orders',   label: '🛒 সব অর্ডার (All Orders)', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV3Orders && window.renderV3Orders() },
+    { id: 'adv-pm',       label: '💳 পেমেন্ট মেথড (Gateway)', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV3PaymentMethods && window.renderV3PaymentMethods() },
+    { id: 'adv-quiz',     label: '📝 কুইজ ও মডেল টেস্ট', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV3Quizzes && window.renderV3Quizzes() },
+    { id: 'adv-demo',     label: '📞 VIP ডেমো বুকিং লিড', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV3DemoBookings && window.renderV3DemoBookings() },
+    { id: 'adv-cms',      label: '🎨 হোম, VIP ও FAQ কন্ট্রোল', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV3CmsSections && window.renderV3CmsSections() },
+    { id: 'adv-offer',    label: '✨ অফার বার ও পপআপ ডিজাইন', cls: 'text-slate-800 hover:bg-blue-50 hover:text-blue-700', run: () => window.renderV7OfferDesignControl && window.renderV7OfferDesignControl() }
+  ];
+
+  window.v13SelectAdv = function(itemId) {
+    window._v13ActiveAdv = itemId;
+    const item = V13_ADV_ITEMS.find(x => x.id === itemId);
+    if (item && typeof item.run === 'function') item.run();
+    window.v13HighlightAdv();
+  };
+
+  window.v13HighlightAdv = function() {
+    document.querySelectorAll('#eha-permanent-adv-nav button[data-adv-id]').forEach(btn => {
+      if (btn.getAttribute('data-adv-id') === window._v13ActiveAdv) btn.classList.add('v13-adv-active');
+      else btn.classList.remove('v13-adv-active');
+    });
+  };
+
+  window.v13MountPermanentAdvSidebar = function() {
+    const nav = document.getElementById('sidebar-nav');
+    if (!nav || !nav.parentElement) return;
+
+    // Remove any previously injected ephemeral copy inside #sidebar-nav so zero duplicates appear
+    Array.from(nav.querySelectorAll('div')).forEach(el => {
+      if (el.textContent && el.textContent.trim().startsWith('উন্নত কন্ট্রোল')) {
+        el.style.display = 'none';
+      }
+    });
+
+    // Mount permanent sibling block RIGHT AFTER #sidebar-nav (outside innerHTML wipe zone!)
+    let box = document.getElementById('eha-permanent-adv-nav');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'eha-permanent-adv-nav';
+      box.className = 'px-3 pb-4 pt-2 mt-1 border-t border-slate-200/80 space-y-1';
+      nav.parentElement.insertBefore(box, nav.nextSibling);
+    }
+
+    if (!box.getAttribute('data-mounted')) {
+      box.setAttribute('data-mounted', '1');
+      box.innerHTML = `<div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">উন্নত কন্ট্রোল</div>` +
+        V13_ADV_ITEMS.map(it =>
+          `<button type="button" data-adv-id="${it.id}" onclick="window.v13SelectAdv('${it.id}')" class="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold border border-transparent transition ${it.cls}">${it.label}</button>`
+        ).join('');
+    }
+    window.v13HighlightAdv();
+  };
+
+  // Clear highlight when a standard sidebar item is clicked
+  if (typeof window.go === 'function' && !window.go._v13Wrapped) {
+    const origGo = window.go;
+    window.go = function(page) {
+      window._v13ActiveAdv = null;
+      const r = origGo.apply(this, arguments);
+      setTimeout(window.v13MountPermanentAdvSidebar, 10);
+      return r;
+    };
+    window.go._v13Wrapped = true;
+  }
+
+  // Re-ensure mount after renderSidebar() runs (harmless, idempotent!)
+  if (typeof window.renderSidebar === 'function' && !window.renderSidebar._v13Wrapped) {
+    const origRS = window.renderSidebar;
+    window.renderSidebar = function() {
+      const r = origRS.apply(this, arguments);
+      window.v13MountPermanentAdvSidebar();
+      return r;
+    };
+    window.renderSidebar._v13Wrapped = true;
+  }
+
+  // Ensure mounted immediately on load & after short delay
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(window.v13MountPermanentAdvSidebar, 40));
+  } else {
+    setTimeout(window.v13MountPermanentAdvSidebar, 40);
+  }
+  setTimeout(window.v13MountPermanentAdvSidebar, 300);
+})();
+</script>
+<!-- EHA_V13_PERM_SIDEBAR_END -->
 
 </body>
 </html>
