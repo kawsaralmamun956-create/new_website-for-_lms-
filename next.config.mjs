@@ -5,6 +5,7 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      { source: '/', destination: '/site.html' },
       { source: '/admin', destination: '/admin/index.html' },
     ];
   },
