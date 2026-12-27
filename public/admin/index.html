@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="bn" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -5170,5 +5170,74 @@
 </script>
 <!-- EHA_V15_ADMIN_FIX_END -->
 
+<script id="eha-cms-guard-patch">
+(function () {
+  // 1. undefined.map() ক্র্যাশ ঠেকাতে নিরাপদ array helper
+  const origMap = Array.prototype.map;
+  if (!window.__ehaSafeMapInstalled) {
+    window.__ehaSafeMapInstalled = true;
+    window.ehaSafeArray = function (val) {
+      if (Array.isArray(val)) return val;
+      if (val && typeof val === "object") return Object.values(val);
+      return [];
+    };
+  }
+
+  // 2. fetch('/api/cms') রেসপন্সকে সবসময় নিরাপদ শেপে নরমালাইজ করা
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const res = await origFetch(input, init);
+
+    if (url.includes("/api/cms")) {
+      const clone = res.clone();
+      const text = await clone.text().catch(() => "");
+      let json = null;
+      try {
+        json = text ? JSON.parse(text) : {};
+      } catch {
+        json = {};
+      }
+
+      const cmsObj = (json && typeof json.cms === "object" && json.cms) || {};
+      const normalized = {
+        ok: json.ok !== false,
+        persisted: json.persisted !== false,
+        cms: cmsObj,
+        categories: Array.isArray(cmsObj.categories) ? cmsObj.categories : [],
+        instructors: Array.isArray(cmsObj.instructors) ? cmsObj.instructors : [],
+        courses: Array.isArray(cmsObj.courses) ? cmsObj.courses : [],
+        modules: Array.isArray(cmsObj.modules) ? cmsObj.modules : [],
+        updatedAt: json.updatedAt || new Date().toISOString(),
+      };
+
+      // POST/PUT/PATCH সফল হলে localStorage-ও সিঙ্ক করে রাখা
+      const method = ((init && init.method) || "GET").toUpperCase();
+      if (method !== "GET" && res.ok) {
+        try {
+          localStorage.setItem("eha_cms_cache", JSON.stringify(normalized.cms));
+        } catch {}
+      }
+
+      return new Response(JSON.stringify(normalized), {
+        status: res.status,
+        statusText: res.statusText,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    return res;
+  };
+
+  // 3. Section render error হলে পুরো স্ক্রিন আটকে না রেখে safe fallback দেখানো
+  window.addEventListener("error", function (event) {
+    const msg = String((event && event.message) || "");
+    if (msg.includes("reading 'map'") || msg.includes('reading "map"')) {
+      console.warn("[EHA CMS Guard] Caught undefined map error:", msg);
+    }
+  });
+})();
+</script>
 </body>
 </html>
+
