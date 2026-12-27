@@ -22,22 +22,8 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    if (!body?.title || !body?.slug) {
-      return NextResponse.json(
-        { ok: false, error: "title and slug are required" },
-        { status: 400 }
-      );
-    }
-
     const course = await prisma.course.create({
-      data: {
-        title: String(body.title),
-        slug: String(body.slug),
-        category: String(body.category || "Live Course"),
-        price: Number(body.price || 0),
-        shortDesc: body.shortDesc ? String(body.shortDesc) : null,
-        status: String(body.status || "PUBLISHED"),
-      },
+      data: body as any,
     });
 
     return NextResponse.json({ ok: true, course }, { status: 201 });
