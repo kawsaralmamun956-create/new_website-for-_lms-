@@ -5556,5 +5556,45 @@
 </script>
 <!-- EHA_V11_BOOKS_END -->
 
+<!-- EHA_V14_NEON_SYNC_START -->
+<script>
+(function() {
+  async function pullSiteCmsFromNeon() {
+    try {
+      const res = await fetch('/api/cms?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || !data.ok || !data.cms || typeof data.cms !== 'object') return;
+      const entries = Object.entries(data.cms);
+      if (!entries.length) return;
+      entries.forEach(([k, v]) => {
+        try {
+          window.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+        } catch (_) {}
+      });
+      // Immediately apply synced changes across website!
+      if (typeof window.ehaApplyFullSiteCMS === 'function') window.ehaApplyFullSiteCMS();
+      if (typeof window.ehaApplyV8OfferDesign === 'function') window.ehaApplyV8OfferDesign();
+      if (window.state && window.state.route === 'books' && typeof window.v11BuildBooksStoreHTML === 'function') {
+        const root = document.getElementById('view-root') || document.querySelector('main');
+        if (root && !window._v11ActiveBookId) {
+          root.innerHTML = window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', window._v11ShowAllBooks);
+        }
+      }
+      if (window.state && window.state.route === 'pdf' && typeof window.render === 'function') {
+        window.render();
+      }
+    } catch (_) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(pullSiteCmsFromNeon, 150));
+  } else {
+    setTimeout(pullSiteCmsFromNeon, 150);
+  }
+})();
+</script>
+<!-- EHA_V14_NEON_SYNC_END -->
+
 </body>
 </html>

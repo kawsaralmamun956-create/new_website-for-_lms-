@@ -4915,5 +4915,141 @@
 </script>
 <!-- EHA_V13_PERM_SIDEBAR_END -->
 
+<!-- EHA_V14_NEON_SYNC_START -->
+<script>
+(function() {
+  const SYNC_PREFIXES = ['eha_'];
+  const SKIP_KEYS = new Set(['eha_admin_token', 'eha_session', 'eha_cart', 'eha_v14_pulling']);
+  let pendingPayload = {};
+  let saveTimer = null;
+  let isPulling = false;
+
+  function shouldSyncKey(k) {
+    if (!k || SKIP_KEYS.has(k)) return false;
+    return SYNC_PREFIXES.some(p => k.startsWith(p));
+  }
+
+  function setSyncBadge(text, ok) {
+    let badge = document.getElementById('eha-v14-sync-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'eha-v14-sync-badge';
+      badge.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9999;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;box-shadow:0 6px 18px rgba(15,23,42,.16);transition:all .2s ease;pointer-events:none;';
+      document.body.appendChild(badge);
+    }
+    badge.textContent = text;
+    if (ok === true) {
+      badge.style.background = '#ecfdf5';
+      badge.style.color = '#065f46';
+      badge.style.border = '1px solid #6ee7b7';
+    } else if (ok === false) {
+      badge.style.background = '#fef2f2';
+      badge.style.color = '#991b1b';
+      badge.style.border = '1px solid #fca5a5';
+    } else {
+      badge.style.background = '#eff6ff';
+      badge.style.color = '#1e40af';
+      badge.style.border = '1px solid #93c5fd';
+    }
+  }
+
+  async function flushToNeonDB() {
+    const keys = Object.keys(pendingPayload);
+    if (!keys.length) return;
+    const payload = pendingPayload;
+    pendingPayload = {};
+    setSyncBadge('ডেটাবেজে সেভ হচ্ছে...', null);
+    try {
+      const res = await fetch('/api/cms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.persisted) {
+        setSyncBadge('✓ ডেটাবেজে স্থায়ীভাবে সেভ হয়েছে', true);
+        setTimeout(() => setSyncBadge('● ডেটাবেজ সিঙ্ক চালু', true), 2600);
+      } else {
+        setSyncBadge('⚠ সেভ হয়নি (DB চেক করুন)', false);
+      }
+    } catch (_) {
+      setSyncBadge('⚠ সার্ভারের সাথে সংযোগ নেই', false);
+    }
+  }
+
+  function queueSync(key, rawValue) {
+    if (isPulling || !shouldSyncKey(key)) return;
+    try {
+      pendingPayload[key] = JSON.parse(rawValue);
+    } catch (_) {
+      pendingPayload[key] = rawValue;
+    }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushToNeonDB, 350);
+  }
+
+  // Intercept localStorage.setItem so EVERY save across ALL Admin sections auto-persists to Neon DB!
+  if (!localStorage.__ehaV14Hooked) {
+    const origSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      origSetItem.apply(this, arguments);
+      if (this === window.localStorage) {
+        queueSync(String(key), String(value));
+      }
+    };
+    localStorage.__ehaV14Hooked = true;
+  }
+
+  // Hydrate ALL saved data from Neon PostgreSQL on EVERY page load / reload!
+  async function pullFromNeonDB() {
+    try {
+      const res = await fetch('/api/cms?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) {
+        setSyncBadge('⚠ ডেটাবেজ কানেক্ট হয়নি', false);
+        return;
+      }
+      const data = await res.json();
+      if (!data || !data.ok || !data.cms || typeof data.cms !== 'object') return;
+      const entries = Object.entries(data.cms);
+      if (entries.length === 0) {
+        setSyncBadge('● ডেটাবেজ প্রস্তুত', true);
+        return;
+      }
+      isPulling = true;
+      entries.forEach(([k, v]) => {
+        try {
+          window.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+        } catch (_) {}
+      });
+      // Immediately reflect into closure-exposed window.state & re-render!
+      if (window.state) {
+        try {
+          const p = data.cms.eha_pdfs;
+          if (Array.isArray(p) && p.length > 0) window.state.pdfs = p;
+          const b = data.cms.eha_books;
+          if (Array.isArray(b) && b.length > 0 && Array.isArray(window.state.books)) window.state.books = b;
+          const c = data.cms.eha_courses;
+          if (Array.isArray(c) && c.length > 0 && Array.isArray(window.state.courses)) window.state.courses = c;
+        } catch (_) {}
+      }
+      isPulling = false;
+      if (typeof window.renderMain === 'function') window.renderMain();
+      if (typeof window.v13MountPermanentAdvSidebar === 'function') window.v13MountPermanentAdvSidebar();
+      setSyncBadge('● ডেটাবেজ সিঙ্ক চালু', true);
+    } catch (_) {
+      isPulling = false;
+      setSyncBadge('⚠ অফলাইন মোড', false);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(pullFromNeonDB, 120));
+  } else {
+    setTimeout(pullFromNeonDB, 120);
+  }
+})();
+</script>
+<!-- EHA_V14_NEON_SYNC_END -->
+
 </body>
 </html>
