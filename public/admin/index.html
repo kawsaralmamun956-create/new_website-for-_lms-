@@ -5051,5 +5051,124 @@
 </script>
 <!-- EHA_V14_NEON_SYNC_END -->
 
+<!-- EHA_V15_ADMIN_FIX_START -->
+<script>
+(function() {
+  // Clean SVG placeholder cover for books without an uploaded image (NO broken <img> icons ever!)
+  function v15BookCoverSvg(title, category) {
+    const t = String(title || 'English Book').slice(0, 28).replace(/[<>&"]/g, '');
+    const c = String(category || 'BOOK').toUpperCase().replace(/[<>&"]/g, '');
+    const palettes = [
+      ['#1e3a8a', '#0284c7'],
+      ['#065f46', '#0d9488'],
+      ['#312e81', '#6d28d9'],
+      ['#7c2d12', '#c2410c']
+    ];
+    let h = 0;
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % palettes.length;
+    const [p1, p2] = palettes[Math.abs(h) % palettes.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${p2}"/></linearGradient></defs>
+      <rect width="600" height="450" fill="url(#g)"/>
+      <rect x="28" y="28" width="120" height="32" rx="10" fill="rgba(255,255,255,0.2)"/>
+      <text x="88" y="49" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle">${c}</text>
+      <text x="300" y="210" fill="#e0f2fe" font-family="sans-serif" font-size="16" font-weight="600" text-anchor="middle">ENGLISH HUJUR ACADEMY</text>
+      <text x="300" y="255" fill="#ffffff" font-family="sans-serif" font-size="28" font-weight="800" text-anchor="middle">${t}</text>
+      <text x="300" y="300" fill="rgba(255,255,255,0.85)" font-family="sans-serif" font-size="16" text-anchor="middle">Hafez Kawsar</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  // Normalize courses so viewCoursesTable() NEVER crashes on mismatched keys
+  window.v15NormalizeCourses = function() {
+    if (!window.state || !Array.isArray(window.state.courses)) return;
+    window.state.courses = window.state.courses.map((c, idx) => {
+      if (!c || typeof c !== 'object') return null;
+      return {
+        ...c,
+        id: c.id || ('course-' + (idx + 1)),
+        name: c.name || c.title || 'Untitled Course',
+        title: c.title || c.name || 'Untitled Course',
+        category: c.category || 'Live Course',
+        status: c.status || 'Publish',
+        price: Number(c.price ?? 0),
+        oldPrice: Number(c.oldPrice ?? c.originalPrice ?? 0),
+        students: Number(c.students ?? 0),
+        instructor: c.instructor || 'কাওসার আল মামুন',
+        thumbnail: c.thumbnail || c.cover || c.image || '',
+        modules: Array.isArray(c.modules) ? c.modules : [],
+        pdfs: Array.isArray(c.pdfs) ? c.pdfs : []
+      };
+    }).filter(Boolean);
+  };
+
+  // Normalize books so viewBooksAdmin() NEVER shows 'undefined' or broken image icons
+  window.v15NormalizeBooks = function() {
+    if (!window.state || !Array.isArray(window.state.books)) return;
+    window.state.books = window.state.books.map((b, idx) => {
+      if (!b || typeof b !== 'object') return null;
+      const title = b.title || b.name || 'Untitled Book';
+      const category = b.category || 'Spoken';
+      const rawCover = b.cover || b.coverImage || b.image || '';
+      const cover = rawCover || v15BookCoverSvg(title, category);
+      return {
+        ...b,
+        id: b.id || ('book-' + (idx + 1)),
+        title: title,
+        author: b.author || 'Hafez Kawsar (কাওসার আল মামুন)',
+        category: category,
+        edition: b.edition || '১ম সংস্করণ (হার্ড কপি)',
+        status: b.status || 'Publish',
+        price: Number(b.price ?? 500),
+        oldPrice: Number(b.oldPrice ?? 0),
+        stock: Number(b.stock ?? 50),
+        deliveryDhaka: Number(b.deliveryDhaka ?? 0),
+        deliveryOutside: Number(b.deliveryOutside ?? 0),
+        cover: cover,
+        coverImage: rawCover || cover
+      };
+    }).filter(Boolean);
+  };
+
+  // Normalize on load immediately
+  window.v15NormalizeCourses();
+  window.v15NormalizeBooks();
+
+  // Safely wrap renderMain() so normalization ALWAYS runs & no error silently blocks 'সকল কোর্স'
+  if (typeof window.renderMain === 'function' && !window.renderMain._v15Wrapped) {
+    const origRM = window.renderMain;
+    window.renderMain = function() {
+      window.v15NormalizeCourses();
+      window.v15NormalizeBooks();
+      try {
+        return origRM.apply(this, arguments);
+      } catch (err) {
+        console.error('[Admin renderMain recovered]:', err);
+        const main = document.getElementById('main-content') || document.querySelector('main');
+        if (main) {
+          main.innerHTML = `<div class="glass-card rounded-2xl p-6 border border-rose-200 bg-rose-50 text-rose-800">
+            <h2 class="text-lg font-bold mb-1">এই সেকশনটি লোড করতে সমস্যা হয়েছে</h2>
+            <p class="text-xs">${String(err && err.message || err)}</p>
+          </div>`;
+        }
+      }
+    };
+    window.renderMain._v15Wrapped = true;
+  }
+
+  // Ensure clicking 'সকল কোর্স' always opens cleanly even if course data was updated from DB
+  if (typeof window.go === 'function' && !window.go._v15Wrapped) {
+    const origGo = window.go;
+    window.go = function(page) {
+      window.v15NormalizeCourses();
+      window.v15NormalizeBooks();
+      return origGo.apply(this, arguments);
+    };
+    window.go._v15Wrapped = true;
+  }
+})();
+</script>
+<!-- EHA_V15_ADMIN_FIX_END -->
+
 </body>
 </html>
