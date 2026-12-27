@@ -307,6 +307,58 @@
     position: absolute; bottom: 10px; right: 14px; font-size: 11px;
     color: rgba(15,23,42,0.28); font-weight: 700; pointer-events: none; user-select: none;
   }
+
+  /* === V10: CC Light Sweep Highlight Animation (Books, Courses, PDFs, Free Resources) === */
+  @keyframes ehaCcLightSweep {
+    0% { transform: translateX(-160%) skewX(-24deg); opacity: 0; }
+    18% { opacity: 0.72; }
+    45% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
+    100% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
+  }
+  .eha-cc-light {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+  .eha-cc-light::after {
+    content: "";
+    position: absolute;
+    top: -15%;
+    left: 0;
+    width: 42%;
+    height: 130%;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.42) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    pointer-events: none;
+    z-index: 6;
+    animation: ehaCcLightSweep 5.2s ease-in-out infinite;
+  }
+  .eha-cc-light:hover::after {
+    animation-duration: 2.2s;
+  }
+  .eha-book-ribbon {
+    position: absolute;
+    top: 14px;
+    left: -34px;
+    background: linear-gradient(135deg, #F97316, #EA580C);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 36px;
+    transform: rotate(-42deg);
+    z-index: 8;
+    box-shadow: 0 3px 10px rgba(234, 88, 12, 0.4);
+    letter-spacing: 0.2px;
+  }
+  .eha-book-pill-active {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4) !important;
+    border-color: transparent !important;
+  }
 </style>
 </head>
 <body class="bg-brand-deep text-brand-light min-h-screen flex flex-col pb-20 md:pb-0">
@@ -3047,7 +3099,7 @@
         case 'coaching': root.innerHTML = viewCoaching(); break;
         case 'reading': root.innerHTML = viewReading(); break;
         case 'speaking-club': root.innerHTML = viewSpeakingClub(); break;
-        case 'books': root.innerHTML = viewBooks(); break;
+        case 'books': root.innerHTML = (window.v11BuildBooksStoreHTML ? window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', window._v11ShowAllBooks) : viewBooks()); break;
         case 'pdf': root.innerHTML = viewPdf(); break;
         case 'free-resources': root.innerHTML = viewFreeResources(); break;
         case 'about': root.innerHTML = viewAbout(); break;
@@ -4147,6 +4199,1362 @@
   }
 })();
 </script>
+
+
+<script id="eha-site-v6">
+(function() {
+  function readLS(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; }
+  }
+
+  // 1. LOGIN MODAL LOCK: NEVER close on backdrop click/touch/mouse-drag-select!
+  //    Only explicit X button closes it!
+  function lockLoginModal() {
+    document.querySelectorAll('[id*="login"], [id*="auth"], [id*="modal"]').forEach(el => {
+      if (el.dataset.ehaModalLocked) return;
+      const txt = el.textContent || '';
+      if (txt.includes('অ্যাকাউন্টে লগইন করুন') || txt.includes('নতুন শিক্ষার্থী অ্যাকাউন্ট')) {
+        el.dataset.ehaModalLocked = '1';
+        // Remove any inline onclick handler that closes on backdrop click
+        if (el.getAttribute('onclick') && el.getAttribute('onclick').includes('close')) {
+          el.removeAttribute('onclick');
+        }
+        el.addEventListener('click', function(ev) {
+          // If click is on the backdrop itself (not inside a button with X or close)
+          if (ev.target === el) {
+            ev.stopImmediatePropagation();
+            ev.preventDefault();
+          }
+        }, true);
+        el.addEventListener('mousedown', function(ev) {
+          if (ev.target === el) {
+            ev.stopImmediatePropagation();
+          }
+        }, true);
+      }
+    });
+  }
+  const mObs = new MutationObserver(lockLoginModal);
+  if (document.body) mObs.observe(document.body, { childList: true, subtree: true });
+
+  // 2. Smart Link Handler: accepts internal route ('courses', 'coaching', 'books', 'pdf') OR any full URL ('https://...')
+  window.ehaOpenSmartLink = function(target) {
+    const t = String(target || '').trim();
+    if (!t) return;
+    if (/^https?:\/\//i.test(t) || t.startsWith('tel:') || t.startsWith('mailto:')) {
+      window.open(t, '_blank', 'noopener');
+      return;
+    }
+    if (typeof window.navigate === 'function') window.navigate(t.replace(/^\//, ''));
+  };
+
+  // 3. Apply ALL Admin-Editable Sections Instantly (Zero Delay!)
+  window.ehaApplyFullSiteCMS = function() {
+    const cms = readLS('eha_full_cms', {});
+    const cfg = readLS('eha_site_config', {});
+    const hs = readLS('eha_home_sections', {});
+
+    // Instant Font & Primary Color
+    if (cfg.fontFamily) {
+      let stack = "'Tinos', 'Times New Roman', 'Noto Serif Bengali', serif";
+      if (cfg.fontFamily === 'hind') stack = "'Hind Siliguri', sans-serif";
+      if (cfg.fontFamily === 'tiro') stack = "'Tiro Bangla', 'Tinos', serif";
+      document.body.style.fontFamily = stack;
+      document.documentElement.style.setProperty('--font-bn', stack);
+    }
+    if (cfg.primaryColor) {
+      document.documentElement.style.setProperty('--eha-primary', cfg.primaryColor);
+    }
+
+    // Text replacement helper (exact visible headings/buttons/paragraphs on homepage)
+    function setText(sel, val) {
+      if (!val) return;
+      document.querySelectorAll(sel).forEach(el => { if (el.textContent.trim() !== val) el.textContent = val; });
+    }
+
+    // Hero headline, subtitle & buttons with custom links
+    const h1 = document.querySelector('h1');
+    if (h1 && cms.heroTitle && window.state?.route === 'home') {
+      h1.textContent = cms.heroTitle;
+    }
+    if (cms.heroSubtitle && window.state?.route === 'home') {
+      const sub = h1?.parentElement?.querySelector('p');
+      if (sub) sub.textContent = cms.heroSubtitle;
+    }
+    if (window.state?.route === 'home' && (cms.heroBtn1Text || cms.heroBtn1Url || cms.heroBtn2Text || cms.heroBtn2Url)) {
+      document.querySelectorAll('button, a').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if ((cms.heroBtn1Text || cms.heroBtn1Url) && (t.includes('কোর্সগুলো দেখুন') || el.dataset.ehaRole === 'hero-btn1')) {
+          el.dataset.ehaRole = 'hero-btn1';
+          if (cms.heroBtn1Text) el.textContent = cms.heroBtn1Text;
+          if (cms.heroBtn1Url) el.onclick = (e) => { e.preventDefault(); window.ehaOpenSmartLink(cms.heroBtn1Url); };
+        }
+        if ((cms.heroBtn2Text || cms.heroBtn2Url) && (t.includes('ব্যক্তিগত কোচিং নিন') || el.dataset.ehaRole === 'hero-btn2')) {
+          el.dataset.ehaRole = 'hero-btn2';
+          if (cms.heroBtn2Text) el.textContent = cms.heroBtn2Text;
+          if (cms.heroBtn2Url) el.onclick = (e) => { e.preventDefault(); window.ehaOpenSmartLink(cms.heroBtn2Url); };
+        }
+      });
+    }
+
+    // Replace exact section headings if customized in Admin
+    const mapHeading = [
+      ['কেন English Hujur Academy?', cms.whyHeading],
+      ['আমাদের জনপ্রিয় কোর্সসমূহ', cms.coursesHeading],
+      ['ধাপে ধাপে যেভাবে শিখবেন', cms.stepsHeading],
+      ['পেইড পিডিএফ ও স্টাডি ম্যাটেরিয়ালস', cms.pdfHeading],
+      ['শিক্ষার্থীদের অভিজ্ঞতা', cms.reviewsHeading],
+      ['আজই শুরু করুন আপনার ইংরেজি শেখার নতুন অধ্যায়', cms.ctaTitle],
+      ['English Hujur Academy-র', cms.missionHeading],
+    ];
+    document.querySelectorAll('h2, h3').forEach(h => {
+      const orig = h.dataset.ehaOrig || h.textContent.trim();
+      if (!h.dataset.ehaOrig) h.dataset.ehaOrig = orig;
+      mapHeading.forEach(([key, val]) => {
+        if (val && orig.includes(key)) h.textContent = val;
+      });
+    });
+
+    // Inject Multi-Book Catalog Grid on `books` route whenever more than 1 book exists!
+    const books = readLS('eha_books', null);
+    if (window.state?.route === 'books' && Array.isArray(books) && books.length > 0 && !document.getElementById('eha-v6-multibooks')) {
+      const main = document.getElementById('app') || document.querySelector('main');
+      if (main) {
+        const wrap = document.createElement('section');
+        wrap.id = 'eha-v6-multibooks';
+        wrap.className = 'max-w-7xl mx-auto px-4 pb-12 pt-4';
+        wrap.innerHTML = `
+          <div class="mb-6 flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">আমাদের সকল বই (${books.length}টি)</h2>
+              <p class="text-xs text-slate-600">প্রতিটি বই অ্যাডমিন প্যানেল থেকে যুক্ত, আপডেট ও নিয়ন্ত্রণ করা যায়।</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${books.map(b => `
+              <div class="glass-card rounded-2xl overflow-hidden border border-slate-200 flex flex-col bg-white shadow-sm hover:shadow-md transition">
+                <div class="aspect-[3/4] bg-blue-50 overflow-hidden relative">
+                  ${b.coverImage ? `<img src="${b.coverImage}" alt="${(b.title||'').replace(/"/g,'&quot;')}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex flex-col items-center justify-center text-blue-700 p-6 text-center"><div class="text-4xl mb-2">📚</div><div class="font-bold text-sm">${b.title||''}</div></div>`}
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold">বই</span>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  <div>
+                    <h3 class="font-bold text-slate-900 text-base leading-snug">${b.title||''}</h3>
+                    <div class="text-xs text-slate-500 mt-0.5">${b.author || 'Hafez Kawsar'}</div>
+                    <p class="text-xs text-slate-700 mt-2 line-clamp-2">${b.description || ''}</p>
+                  </div>
+                  <div class="space-y-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center justify-between">
+                      <span class="text-lg font-extrabold text-blue-700">৳${Number(b.price||0).toLocaleString('en-US')}</span>
+                      <span class="text-[11px] font-bold text-emerald-700">${b.deliveryNote || 'ফ্রি ডেলিভারি'}</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <button type="button" onclick="window.ehaOpenFlipReader('${(b.title||'').replace(/'/g,'')}', ['<h4 class=\\'font-bold text-lg mb-2\\'>${(b.title||'').replace(/'/g,'')}</h4><p>${(b.description||'').replace(/'/g,'')}</p>'], 'বইয়ের নমুনা প্রিভিউ')" class="flex-1 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold">কিছু পড়ে দেখুন</button>
+                      <button type="button" onclick="if(window.state){window.state.cart=[{id:'${b.id}',name:'${(b.title||'').replace(/'/g,'')}',price:${Number(b.price||0)},type:'book',image:'${b.coverImage||''}'}];window.navigate('checkout');}" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">বই কিনুন</button>
+                    </div>
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>`;
+        main.appendChild(wrap);
+      }
+    }
+
+    // Apply custom VIP packages on coaching route
+    const vip = readLS('eha_vip_config', null);
+    if (window.state?.route === 'coaching' && vip && vip.title) {
+      const vh1 = document.querySelector('h1');
+      if (vh1) vh1.textContent = vip.title;
+      const vsub = vh1?.parentElement?.querySelector('p');
+      if (vsub && vip.subtitle) vsub.textContent = vip.subtitle;
+    }
+  };
+
+  // Re-apply immediately on BroadcastChannel, storage event, or route change!
+  try {
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('eha_live_sync');
+      bc.onmessage = () => {
+        if (typeof window.render === 'function') window.render();
+        setTimeout(window.ehaApplyFullSiteCMS, 40);
+      };
+    }
+  } catch (e) {}
+  window.addEventListener('storage', () => {
+    if (typeof window.render === 'function') window.render();
+    setTimeout(window.ehaApplyFullSiteCMS, 40);
+  });
+
+  if (typeof window.navigate === 'function' && !window.navigate._ehaV6) {
+    const prev = window.navigate;
+    window.navigate = function(r, p) {
+      prev(r, p);
+      setTimeout(window.ehaApplyFullSiteCMS, 60);
+    };
+    window.navigate._ehaV6 = true;
+  }
+
+  // Ensure multi-book default exists if user hasn't opened Admin yet
+  if (!localStorage.getItem('eha_books')) {
+    try {
+      localStorage.setItem('eha_books', JSON.stringify([
+        { id: 'book-spoken-1', title: 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 500, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', description: 'ইংরেজি বুঝি, কিন্তু বলতে গেলে আটকে যাই — সহজ বাংলা ব্যাখ্যা ও উদাহরণের মাধ্যমে ইংরেজি বাক্য তৈরির পূর্ণাঙ্গ গাইড।' },
+        { id: 'book-reading-2', title: 'সহজ বাংলায় ইংরেজি রিডিং গাইড (আসছে)', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 450, deliveryNote: 'অ্যাডমিন প্যানেল থেকে এডিটযোগ্য', coverImage: '', description: 'অক্ষরের সাউন্ড, ফনিক্স ও উচ্চারণ শেখার সহজ বই — অ্যাডমিন প্যানেল থেকে কভার ও বিবরণ পরিবর্তন করুন।' },
+        { id: 'book-vocab-3', title: 'দৈনন্দিন স্পোকেন ভোকাবুলারি হ্যান্ডবুক (আসছে)', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 350, deliveryNote: 'অ্যাডমিন প্যানেল থেকে এডিটযোগ্য', coverImage: '', description: 'প্রতিদিনের কথোপকথনে সবচেয়ে বেশি ব্যবহৃত শব্দ ও বাক্যের সংকলন — অ্যাডমিন প্যানেল থেকে নিয়ন্ত্রণযোগ্য।' }
+      ]));
+    } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { lockLoginModal(); setTimeout(window.ehaApplyFullSiteCMS, 150); });
+  } else {
+    lockLoginModal();
+    setTimeout(window.ehaApplyFullSiteCMS, 150);
+  }
+})();
+</script>
+
+
+<script id="eha-site-v7">
+(function() {
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; } }
+
+  // A. Universal Video + Raw <iframe> Embed (Vidlify, Vimeo, Drive, Loom, Facebook, MP4, YouTube)
+  window.ehaExtractEmbedSrc = function(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    // If user pasted raw <iframe src="..."> embed code (e.g. Vidlify <> এমবেড কপি করুন!)
+    const m = s.match(/src=["']([^"']+)["']/i);
+    if (m) return m[1];
+    return s;
+  };
+  const origOpenUV = window.openUniversalVideoModal;
+  window.openUniversalVideoModal = function(raw, title) {
+    const clean = window.ehaExtractEmbedSrc(raw);
+    if (typeof origOpenUV === 'function') return origOpenUV(clean, title);
+    if (clean) window.open(clean, '_blank', 'noopener');
+  };
+
+  // B. Instant Marquee Bar ON/OFF, Animation ON/OFF, Colors & Popup Shape/Colors
+  window.ehaApplyOfferDesignV7 = function() {
+    const bundle = readLS('eha_offer_bundle', null);
+    if (!bundle) return;
+
+    // 1. Marquee Bar
+    const bar = document.getElementById('eha-marquee-bar') || document.querySelector('.eha-marquee-wrap');
+    if (bar) {
+      if (bundle.marqueeEnabled === false) {
+        bar.style.setProperty('display', 'none', 'important');
+      } else {
+        bar.style.removeProperty('display');
+        if (bundle.barBgColor) bar.style.background = bundle.barBgColor;
+        if (bundle.barTextColor) bar.style.color = bundle.barTextColor;
+        const tracks = bar.querySelectorAll('.eha-marquee-track, [style*="animation"], .animate-marquee');
+        tracks.forEach(tr => {
+          if (bundle.marqueeAnimate === false) {
+            tr.style.animation = 'none';
+            tr.style.transform = 'none';
+          } else {
+            tr.style.animation = '';
+          }
+        });
+      }
+    }
+
+    // 2. Offer Popup Shape, Colors & ON/OFF
+    const popup = document.getElementById('eha-offer-popup');
+    if (popup) {
+      if (bundle.popupEnabled === false) {
+        popup.style.setProperty('display', 'none', 'important');
+      } else {
+        const card = popup.querySelector('.eha-popup-card, .glass-card, > div > div, > div') || popup;
+        if (bundle.popupBgColor) card.style.background = bundle.popupBgColor;
+        if (bundle.popupTextColor) card.style.color = bundle.popupTextColor;
+        if (bundle.popupBorderColor) card.style.borderColor = bundle.popupBorderColor;
+        if (bundle.popupShape) {
+          card.style.borderRadius = bundle.popupShape === 'sharp' ? '6px' : (bundle.popupShape === 'pill' ? '36px' : '22px');
+        }
+        if (bundle.popupBtnColor) {
+          card.querySelectorAll('a, button').forEach(btn => {
+            if (!btn.textContent.includes('✕') && !btn.getAttribute('aria-label')?.includes('Close')) {
+              btn.style.background = bundle.popupBtnColor;
+              btn.style.color = '#ffffff';
+            }
+          });
+        }
+      }
+    }
+  };
+
+  // C. Always land on HOME page on refresh / direct open (unless ?offer=<slug>)
+  function enforceHomeOnRefresh() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('offer')) return;
+    if (window.location.hash) {
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    }
+    if (typeof window.state === 'object' && window.state && window.state.route !== 'home') {
+      if (typeof window.navigate === 'function') window.navigate('home');
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // Re-apply on BroadcastChannel, storage event & DOM updates
+  try {
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('eha_live_sync');
+      bc.onmessage = () => setTimeout(window.ehaApplyOfferDesignV7, 30);
+    }
+  } catch (e) {}
+  window.addEventListener('storage', () => setTimeout(window.ehaApplyOfferDesignV7, 30));
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      enforceHomeOnRefresh();
+      setTimeout(window.ehaApplyOfferDesignV7, 200);
+      setTimeout(window.ehaApplyOfferDesignV7, 1200);
+    });
+  } else {
+    enforceHomeOnRefresh();
+    setTimeout(window.ehaApplyOfferDesignV7, 200);
+  }
+})();
+</script>
+
+
+<script id="eha-site-v8">
+(function() {
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; } }
+
+  // A. Apply FULL customization to BOTH Top Bars (Red Marquee + Blue Countdown) & Popup (Shape, Colors, Font, Texts)
+  window.ehaApplyV8OfferBranding = function() {
+    const b = readLS('eha_offer_bundle', null);
+    if (!b) return;
+
+    // 1. Red Marquee Bar
+    const marquee = document.getElementById('eha-marquee-bar') || document.querySelector('.eha-marquee-wrap');
+    if (marquee) {
+      if (b.marqueeEnabled === false) marquee.style.setProperty('display', 'none', 'important');
+      else {
+        marquee.style.removeProperty('display');
+        if (b.barBgColor) marquee.style.background = b.barBgColor;
+        if (b.barTextColor) marquee.style.color = b.barTextColor;
+      }
+    }
+
+    // 2. Blue Countdown Strip (image_87797d.png)
+    const blueBar = Array.from(document.querySelectorAll('div, section')).find(el => {
+      const t = (el.textContent || '');
+      return t.includes('নতুন ব্যাচে ভর্তি চলছে') && t.includes('এখনই ভর্তি হোন') && el.offsetHeight > 28 && el.offsetHeight < 110;
+    });
+    if (blueBar) {
+      if (b.blueBarEnabled === false) blueBar.style.setProperty('display', 'none', 'important');
+      else {
+        blueBar.style.removeProperty('display');
+        if (b.blueBarBgColor) blueBar.style.background = b.blueBarBgColor;
+        if (b.blueBarTextColor) blueBar.style.color = b.blueBarTextColor;
+        if (b.blueBarText) {
+          const span = Array.from(blueBar.querySelectorAll('span, div')).find(x => x.children.length === 0 && (x.textContent||'').includes('নতুন ব্যাচে'));
+          if (span) span.textContent = b.blueBarText;
+        }
+      }
+    }
+
+    // 3. Offer Popup (image_8779ba.jpg)
+    const popup = document.getElementById('eha-offer-popup');
+    if (popup) {
+      if (b.popupEnabled === false) {
+        popup.style.setProperty('display', 'none', 'important');
+      } else {
+        const card = popup.querySelector('.eha-popup-card') || popup.querySelector('div > div');
+        if (card) {
+          if (b.popupBgColor) card.style.background = b.popupBgColor;
+          if (b.popupBorderColor) card.style.borderColor = b.popupBorderColor;
+          if (b.popupShape) card.style.borderRadius = b.popupShape === 'sharp' ? '8px' : (b.popupShape === 'pill' ? '38px' : '22px');
+          if (b.popupFont) card.style.fontFamily = b.popupFont === 'hind' ? "'Hind Siliguri', sans-serif" : (b.popupFont === 'tiro' ? "'Tiro Bangla', serif" : "'Tinos', 'Times New Roman', 'Noto Serif Bengali', serif");
+          // Heading & price color
+          card.querySelectorAll('h2, h3, .text-3xl, .text-4xl').forEach(h => {
+            if (b.popupTextColor) h.style.color = b.popupTextColor;
+          });
+          if (b.popupTitle) {
+            const h = card.querySelector('h2, h3');
+            if (h) h.textContent = b.popupTitle;
+          }
+          // Countdown box bg
+          if (b.popupTimerBgColor) {
+            card.querySelectorAll('div').forEach(d => {
+              const cls = d.className || '';
+              if (typeof cls === 'string' && (cls.includes('rounded-2xl') || cls.includes('bg-orange-900') || cls.includes('bg-amber-900')) && (d.textContent||'').includes('ঘণ্টা')) {
+                d.style.background = b.popupTimerBgColor;
+              }
+            });
+          }
+          // Main CTA button
+          if (b.popupBtnColor || b.popupBtnText) {
+            const cta = Array.from(card.querySelectorAll('button, a')).find(x => (x.textContent||'').includes('এনরোল') || (x.textContent||'').includes('ভর্তি'));
+            if (cta) {
+              if (b.popupBtnColor) cta.style.background = b.popupBtnColor;
+              if (b.popupBtnText) cta.textContent = b.popupBtnText;
+              cta.style.color = '#ffffff';
+            }
+          }
+        }
+      }
+    }
+  };
+
+  // B. Dedicated Full Book Landing Page (Opens when clicking ANY book card in বইসমূহ!)
+  window.ehaOpenBookLandingPage = function(bookId) {
+    const books = readLS('eha_books', []);
+    const b = books.find(x => x.id === bookId) || books[0];
+    if (!b) return;
+    let qty = 1;
+    let ov = document.getElementById('eha-v8-book-landing');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'eha-v8-book-landing';
+      ov.className = 'fixed inset-0 z-[9998] bg-[#F4F7FC] overflow-y-auto';
+      document.body.appendChild(ov);
+    }
+    function renderLanding() {
+      const total = Number(b.price || 0) * qty;
+      const previewPages = Array.isArray(b.previewImages) && b.previewImages.length
+        ? b.previewImages.map(src => ({ type: 'image', value: src }))
+        : [`<h4 class="font-bold text-lg mb-2">${b.title||''}</h4><p class="leading-relaxed">${b.description||'এই বইয়ের নমুনা প্রিভিউ এখানে প্রদর্শিত হচ্ছে।'}</p>`];
+      ov.innerHTML = `
+        <div class="max-w-6xl mx-auto px-4 py-6 sm:py-10 space-y-6">
+          <div class="flex items-center justify-between gap-3">
+            <button type="button" onclick="document.getElementById('eha-v8-book-landing').remove()" class="eha-back-btn">← বইসমূহে ফিরে যান</button>
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${b.deliveryNote || 'সারা বাংলাদেশে ফ্রি ডেলিভারি'}</span>
+          </div>
+          <div class="grid lg:grid-cols-12 gap-6 items-start">
+            <!-- Left 8 cols: Cover + Full Book Details -->
+            <div class="lg:col-span-8 glass-card rounded-3xl p-5 sm:p-8 bg-white border border-slate-200 shadow-sm space-y-6">
+              <div class="grid sm:grid-cols-12 gap-6 items-start">
+                <div class="sm:col-span-5 aspect-[3/4] rounded-2xl overflow-hidden bg-blue-50 border border-slate-200 shadow-md">
+                  ${b.coverImage ? `<img src="${b.coverImage}" alt="${(b.title||'').replace(/"/g,'&quot;')}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center text-blue-700"><div class="text-5xl mb-3">📚</div><div class="font-bold">${b.title||''}</div></div>`}
+                </div>
+                <div class="sm:col-span-7 space-y-3">
+                  <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">হার্ড কপি বই</span>
+                  <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">${b.title||''}</h1>
+                  <div class="text-sm text-slate-600">লেখক: <strong class="text-slate-900">${b.author || 'Hafez Kawsar (কাওসার আল মামুন)'}</strong></div>
+                  <p class="text-sm text-slate-700 leading-relaxed pt-1">${b.description || ''}</p>
+                  <div class="grid grid-cols-3 gap-2.5 pt-3">
+                    <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-center"><div class="text-[10px] text-slate-500 font-bold">ধরন</div><div class="text-xs font-bold text-slate-900">হার্ড কভার</div></div>
+                    <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-center"><div class="text-[10px] text-slate-500 font-bold">ভাষা</div><div class="text-xs font-bold text-slate-900">বাংলা ও ইংরেজি</div></div>
+                    <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-center"><div class="text-[10px] text-slate-500 font-bold">ডেলিভারি</div><div class="text-xs font-bold text-emerald-700">ফ্রি</div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pt-5 border-t border-slate-100 space-y-2.5">
+                <h2 class="text-lg font-bold text-slate-900">এই বই থেকে যা শিখবেন</h2>
+                <ul class="space-y-2 text-sm text-slate-700">
+                  <li>✅ সহজ বাংলা ব্যাখ্যাসহ ইংরেজি বাক্য তৈরির বাস্তব পদ্ধতি</li>
+                  <li>✅ দৈনন্দিন কথোপকথনে প্রয়োজনীয় ভোকাবুলারি ও উচ্চারণ গাইড</li>
+                  <li>✅ জড়তা কাটিয়ে আত্মবিশ্বাসের সাথে স্পোকেন ইংলিশ অনুশীলন</li>
+                  <li>✅ প্রতিটি অধ্যায়ের সাথে কার্যকর প্র্যাকটিস উদাহরণ</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Right 4 cols: Sticky Checkout Card -->
+            <div class="lg:col-span-4 glass-card rounded-3xl p-6 bg-white border-2 border-blue-200 shadow-lg space-y-4 lg:sticky lg:top-8">
+              <div class="text-xs font-bold text-slate-500">ছাপা বই • বিশেষ মূল্য</div>
+              <div class="text-3xl font-extrabold text-blue-700">৳${total.toLocaleString('en-US')}</div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 space-y-1">
+                <div class="flex justify-between"><span>ডেলিভারি চার্জ</span><strong>ফ্রি (৳০)</strong></div>
+                <div class="flex justify-between"><span>পেমেন্ট সুবিধা</span><strong>COD / অনলাইন</strong></div>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+                <span class="text-xs font-bold text-slate-700">পরিমাণ (কপি)</span>
+                <div class="flex items-center gap-3">
+                  <button type="button" id="eha-bk-minus" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold">-</button>
+                  <strong class="text-sm">${qty}</strong>
+                  <button type="button" id="eha-bk-plus" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold">+</button>
+                </div>
+              </div>
+              <button type="button" id="eha-bk-order" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md">অর্ডার করুন (চেকআউট)</button>
+              <button type="button" id="eha-bk-read" class="w-full py-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm">📖 কিছু পৃষ্ঠা পড়ে দেখুন</button>
+              <div class="text-[11px] text-slate-500 text-center">ক্যাশ অন ডেলিভারিতে বই হাতে পেয়ে টাকা পরিশোধের সুবিধা রয়েছে।</div>
+            </div>
+          </div>
+        </div>`;
+      ov.querySelector('#eha-bk-minus').onclick = () => { if (qty > 1) { qty--; renderLanding(); } };
+      ov.querySelector('#eha-bk-plus').onclick = () => { qty++; renderLanding(); };
+      ov.querySelector('#eha-bk-read').onclick = () => window.ehaOpenFlipReader(b.title, previewPages, b.author || 'Hafez Kawsar');
+      ov.querySelector('#eha-bk-order').onclick = () => {
+        ov.remove();
+        window.bookQty = qty;
+        if (window.state) {
+          window.state.cart = [{ id: b.id, name: b.title, price: Number(b.price || 0) * qty, type: 'book', image: b.coverImage || '' }];
+        }
+        if (typeof window.navigate === 'function') window.navigate('checkout');
+      };
+    }
+    renderLanding();
+  };
+
+  // C. Upgrade 'বই' page to show clean 'বইসমূহ' grid where clicking ANY book opens its full landing page!
+  const origApply = window.ehaApplyFullSiteCMS;
+  window.ehaApplyFullSiteCMS = function() {
+    if (typeof origApply === 'function') origApply();
+    const oldGrid = document.getElementById('eha-v6-multibooks');
+    if (window.state?.route === 'books') {
+      const books = readLS('eha_books', []);
+      if (oldGrid && Array.isArray(books) && books.length) {
+        oldGrid.innerHTML = `
+          <div class="mb-6">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">বইসমূহ</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">যেকোনো বইয়ে ক্লিক করে বিস্তারিত ল্যান্ডিং পেজ, কিছু পৃষ্ঠা পড়ে দেখুন ও সরাসরি অর্ডার করুন।</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${books.map(b => `
+              <div onclick="window.ehaOpenBookLandingPage('${b.id}')" class="cursor-pointer glass-card rounded-2xl overflow-hidden border border-slate-200 flex flex-col bg-white shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
+                <div class="aspect-[3/4] bg-blue-50 overflow-hidden relative">
+                  ${b.coverImage ? `<img src="${b.coverImage}" alt="${(b.title||'').replace(/"/g,'&quot;')}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex flex-col items-center justify-center text-blue-700 p-6 text-center"><div class="text-4xl mb-2">📚</div><div class="font-bold text-sm">${b.title||''}</div></div>`}
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold">বই</span>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  <div>
+                    <h3 class="font-bold text-slate-900 text-base leading-snug">${b.title||''}</h3>
+                    <div class="text-xs text-slate-500 mt-0.5">${b.author || 'Hafez Kawsar'}</div>
+                    <p class="text-xs text-slate-700 mt-2 line-clamp-2">${b.description || ''}</p>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="text-lg font-extrabold text-blue-700">৳${Number(b.price||0).toLocaleString('en-US')}</span>
+                    <span class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">বিস্তারিত দেখুন →</span>
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      }
+    }
+    window.ehaApplyV8OfferBranding();
+  };
+
+  try {
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('eha_live_sync');
+      bc.onmessage = () => setTimeout(window.ehaApplyV8OfferBranding, 30);
+    }
+  } catch (e) {}
+  window.addEventListener('storage', () => setTimeout(window.ehaApplyV8OfferBranding, 30));
+  setTimeout(window.ehaApplyV8OfferBranding, 300);
+  setTimeout(window.ehaApplyV8OfferBranding, 1400);
+})();
+</script>
+
+
+<script id="eha-site-v9">
+(function() {
+  function applyPopupImg() {
+    let b = {};
+    try { b = JSON.parse(localStorage.getItem('eha_offer_bundle') || '{}') || {}; } catch (e) {}
+    const popup = document.getElementById('eha-offer-popup');
+    if (!popup) return;
+    const card = popup.querySelector('.eha-popup-card') || popup.querySelector('div > div');
+    if (!card) return;
+    let img = card.querySelector('#eha-v9-popup-banner');
+    if (b.popupImage && (b.popupImage.startsWith('http') || b.popupImage.startsWith('data:'))) {
+      if (!img) {
+        img = document.createElement('img');
+        img.id = 'eha-v9-popup-banner';
+        img.className = 'w-full max-h-44 object-cover rounded-xl mb-3 border border-amber-200';
+        card.prepend(img);
+      }
+      img.src = b.popupImage;
+    } else if (img) {
+      img.remove();
+    }
+  }
+  try {
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('eha_live_sync');
+      bc.onmessage = () => setTimeout(applyPopupImg, 40);
+    }
+  } catch (e) {}
+  setTimeout(applyPopupImg, 400);
+  setTimeout(applyPopupImg, 1500);
+})();
+</script>
+
+
+<script id="eha-site-v10">
+(function() {
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; } }
+
+  // Apply CC Light Sweep Animation to ALL Course, Book, PDF & Free Resource Cards
+  function applyCcLightToAllCards() {
+    const selectors = [
+      '.course-card',
+      '.glass-card',
+      '.eha-book-card',
+      '[data-eha-free-card]'
+    ];
+    document.querySelectorAll(selectors.join(',')).forEach((card, i) => {
+      // Skip giant full-page containers / modals / forms / header / footer
+      if (card.closest('header, footer, nav, #eha-offer-popup, #modal-root')) return;
+      const w = card.offsetWidth || 0;
+      const h = card.offsetHeight || 0;
+      if (w > 120 && w < 560 && h > 140 && h < 760) {
+        if (!card.classList.contains('eha-cc-light')) {
+          card.classList.add('eha-cc-light');
+          // Subtle staggered delay so the light beam sweeps gracefully across cards
+          card.style.setProperty('--sweep-delay', ((i % 5) * 0.7) + 's');
+        }
+      }
+    });
+  }
+
+  // Upgrade 'বইসমূহ' grid to exact image_869174.jpg storefront layout (Filter pills, Ribbon, OFF badge, Cart button, View More)
+  window.ehaRenderV10BookStore = function(catFilter) {
+    const host = document.getElementById('eha-v6-multibooks');
+    if (!host) return;
+    const rawBooks = readLS('eha_books', []);
+    const books = Array.isArray(rawBooks) && rawBooks.length ? rawBooks : [
+      { id: 'book-spoken-1', title: 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স', author: 'Hafez Kawsar (কাওসার আল মামুন)', category: 'Spoken', badge: 'Most Selling', price: 500, oldPrice: 700, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', description: 'সহজ বাংলা ব্যাখ্যা ও উদাহরণের মাধ্যমে ইংরেজি বাক্য তৈরির পূর্ণাঙ্গ গাইড।' },
+      { id: 'book-combo-2', title: 'Spoken & Reading Combo Pack', author: 'Hafez Kawsar (কাওসার আল মামুন)', category: 'Combo', badge: 'Best Value', price: 850, oldPrice: 1150, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', description: 'একসাথে স্পোকেন ও রিডিংয়ের দুটি বইয়ে বিশেষ ছাড়।' },
+      { id: 'book-reading-3', title: 'সহজ বাংলায় ইংরেজি রিডিং গাইড', author: 'Hafez Kawsar (কাওসার আল মামুন)', category: 'Reading', badge: '', price: 450, oldPrice: 600, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', description: 'অক্ষরের সাউন্ড, ফনিক্স ও উচ্চারণ শেখার সহজ বই।' },
+      { id: 'book-vocab-4', title: 'দৈনন্দিন স্পোকেন ভোকাবুলারি হ্যান্ডবুক', author: 'Hafez Kawsar (কাওসার আল মামুন)', category: 'Vocabulary', badge: '', price: 350, oldPrice: 0, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', description: 'প্রতিদিনের কথোপকথনে সবচেয়ে বেশি ব্যবহৃত শব্দ ও বাক্যের সংকলন।' }
+    ];
+    const activeCat = catFilter || window._v10BookCat || 'All';
+    window._v10BookCat = activeCat;
+    const cats = ['All', ...Array.from(new Set(books.map(b => b.category || 'Spoken')))];
+    const filtered = activeCat === 'All' ? books : books.filter(b => (b.category || 'Spoken') === activeCat);
+
+    host.innerHTML = `
+      <div class="space-y-6">
+        <div class="text-center space-y-2">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">বইসমূহ</h2>
+          <p class="text-xs sm:text-sm text-slate-600">যেকোনো বইয়ে ক্লিক করে পূর্ণাঙ্গ ল্যান্ডিং পেজ, কিছু পৃষ্ঠা পড়ে দেখুন ও সরাসরি অর্ডার করুন।</p>
+        </div>
+
+        <!-- Category Filter Pills (Matching Reference Screenshot) -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          ${cats.map(c => `
+            <button type="button" onclick="window.ehaRenderV10BookStore('${c.replace(/'/g,'')}')" class="px-4 py-1.5 rounded-full text-xs font-bold border transition ${activeCat===c ? 'eha-book-pill-active' : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:text-blue-700'}">• ${c==='All'?'সব (All)':c}</button>
+          `).join('')}
+        </div>
+
+        <!-- 4-Column Storefront Book Grid with CC Light Sweep -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          ${filtered.map((b, i) => {
+            const oldP = Number(b.oldPrice || 0);
+            const curP = Number(b.price || 0);
+            const offAmt = oldP > curP ? (oldP - curP) : 0;
+            const showRibbon = b.badge || (i === 0 && activeCat === 'All');
+            return `
+              <div onclick="window.ehaOpenBookLandingPage('${b.id}')" class="eha-book-card eha-cc-light group cursor-pointer rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden">
+                <div class="relative aspect-[3/4] bg-gradient-to-br from-blue-50 to-slate-100 overflow-hidden">
+                  ${showRibbon ? `<div class="eha-book-ribbon">${b.badge || 'Most Selling'}</div>` : ''}
+                  <span class="absolute top-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur-sm">${b.category || 'Spoken'}</span>
+                  ${offAmt > 0 ? `<span class="absolute top-9 right-2.5 z-10 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-extrabold shadow">৳${offAmt} OFF</span>` : ''}
+                  ${b.coverImage
+                    ? `<img src="${b.coverImage}" alt="${(b.title||'').replace(/"/g,'&quot;')}" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />`
+                    : `<div class="w-full h-full flex flex-col items-center justify-center p-5 text-center text-blue-800 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white"><div class="text-4xl mb-2">📚</div><div class="font-extrabold text-sm leading-snug">${b.title||''}</div><div class="text-[11px] opacity-80 mt-1">${b.author||'Hafez Kawsar'}</div></div>`
+                  }
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div class="text-center space-y-1">
+                    <h3 class="font-bold text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-blue-700 transition">${b.title||''}</h3>
+                    <div class="text-[11px] text-slate-500">By ${b.author || 'Hafez Kawsar'}</div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2.5 border-t border-slate-100">
+                    <div class="flex items-baseline gap-1.5">
+                      <span class="text-base font-extrabold text-emerald-600">৳${curP.toLocaleString('en-US')}/-</span>
+                      ${oldP > curP ? `<span class="text-xs text-slate-400 line-through">৳${oldP.toLocaleString('en-US')}</span>` : ''}
+                    </div>
+                    <button type="button" title="চেকআউটে যোগ করুন" onclick="event.stopPropagation();if(window.state){window.state.cart=[{id:'${b.id}',name:'${(b.title||'').replace(/'/g,'')}',price:${curP},type:'book',image:'${b.coverImage||''}'}];window.navigate('checkout');}" class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-md transition">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+
+        <div class="text-center pt-2">
+          <button type="button" onclick="window.ehaRenderV10BookStore('All')" class="px-6 py-2.5 rounded-full bg-white border-2 border-blue-500/80 text-blue-700 hover:bg-blue-600 hover:text-white text-xs font-bold shadow-[0_0_16px_rgba(37,99,235,0.22)] transition">সব বই দেখুন (View More) ▾</button>
+        </div>
+      </div>`;
+  };
+
+  // Hook into route & CMS updates
+  const prevApply = window.ehaApplyFullSiteCMS;
+  window.ehaApplyFullSiteCMS = function() {
+    if (typeof prevApply === 'function') prevApply();
+    if (window.state?.route === 'books') {
+      setTimeout(() => window.ehaRenderV10BookStore(), 30);
+    }
+    setTimeout(applyCcLightToAllCards, 80);
+  };
+
+  const obs = new MutationObserver(() => {
+    clearTimeout(window._v10LightTimer);
+    window._v10LightTimer = setTimeout(applyCcLightToAllCards, 160);
+  });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+
+  setTimeout(() => {
+    if (window.state?.route === 'books') window.ehaRenderV10BookStore();
+    applyCcLightToAllCards();
+  }, 350);
+})();
+</script>
+
+<!-- EHA_V11_BOOKS_START -->
+<style>
+  /* V11: Crisp Multi-Book Storefront Grid + CC Light Sweep */
+  .eha-v11-store {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 16px 64px;
+  }
+  .eha-v11-card {
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+    transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+  }
+  .eha-v11-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 22px 44px rgba(37, 99, 235, 0.14);
+    border-color: rgba(37, 99, 235, 0.35);
+  }
+  .eha-v11-ribbon {
+    position: absolute;
+    top: 16px;
+    left: -34px;
+    width: 126px;
+    transform: rotate(-42deg);
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-align: center;
+    padding: 5px 0;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.38);
+    z-index: 6;
+    pointer-events: none;
+  }
+  .eha-v11-cover-wrap {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(145deg, #eff6ff, #dbeafe);
+    border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+  }
+  .eha-v11-cover-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+  .eha-v11-card:hover .eha-v11-cover-wrap img {
+    transform: scale(1.04);
+  }
+  .eha-v11-pill-btn {
+    transition: all 0.2s ease;
+  }
+  .eha-v11-pill-btn.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    border-color: #1d4ed8 !important;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+  }
+  .eha-v11-viewmore {
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25), 0 8px 24px rgba(37, 99, 235, 0.22);
+  }
+  .eha-v11-viewmore:hover {
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45), 0 12px 30px rgba(37, 99, 235, 0.32);
+    transform: translateY(-1px);
+  }
+</style>
+
+<script>
+(function() {
+  function v11ReadLS(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed == null ? fallback : parsed;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function v11Esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function v11DefaultCover() {
+    try {
+      const cfg = typeof getSiteConfig === 'function' ? getSiteConfig() : null;
+      if (cfg && cfg.bookLanding && cfg.bookLanding.coverImage) return cfg.bookLanding.coverImage;
+    } catch (_) {}
+    try {
+      if (typeof ASSETS !== 'undefined' && ASSETS.pdf) return ASSETS.pdf;
+    } catch (_) {}
+    return '';
+  }
+
+  function v11GetBooksCatalog() {
+    const defCover = v11DefaultCover();
+    const defaults = [
+      {
+        id: 'book-spoken-1',
+        title: 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স',
+        author: 'Hafez Kawsar (কাওসার আল মামুন)',
+        category: 'Spoken',
+        badge: 'Most Selling',
+        price: 500,
+        oldPrice: 700,
+        edition: '১ম সংস্করণ (প্রিন্টেড)',
+        pages: '২৪০ পৃষ্ঠা',
+        deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি',
+        coverImage: defCover,
+        description: 'একদম শূন্য থেকে ইংরেজি শেখার পূর্ণাঙ্গ প্রিন্টেড বই ও প্রতিটি লেকচারের সঙ্গে ভিডিও ক্লাস। সহজ বাংলা ব্যাখ্যা, দৈনন্দিন সংলাপ ও বাস্তব উদাহরণসহ সাজানো।',
+        highlights: [
+          'প্রতিটি অধ্যায়ের সঙ্গে আলাদা ভিডিও ক্লাস গাইড',
+          'সহজ বাংলায় বাক্য তৈরির সূত্র ও প্র্যাকটিস',
+          'দৈনন্দিন কথোপকথন ও উচ্চারণ কৌশল',
+          'সারা বাংলাদেশে সম্পূর্ণ ফ্রি হোম ডেলিভারি'
+        ],
+        chapters: [
+          'অধ্যায় ১: একদম শূন্য থেকে বাক্য তৈরির কৌশল',
+          'অধ্যায় ২: দৈনন্দিন প্রয়োজনীয় ১০০+ স্পোকেন ফর্মুলা',
+          'অধ্যায় ৩: বাস্তব কথোপকথন (বাসা, অফিস, বাজার ও ভ্রমণ)',
+          'অধ্যায় ৪: আত্মবিশ্বাসের সঙ্গে কথা বলার প্র্যাকটিস শিট'
+        ]
+      },
+      {
+        id: 'book-reading-2',
+        title: 'সহজ বাংলায় ইংরেজি রিডিং গাইড',
+        author: 'Hafez Kawsar (কাওসার আল মামুন)',
+        category: 'Reading',
+        badge: 'Best Value',
+        price: 450,
+        oldPrice: 600,
+        edition: 'আপডেটেড সংস্করণ',
+        pages: '১৯৬ পৃষ্ঠা',
+        deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি',
+        coverImage: '',
+        gradient: 'linear-gradient(155deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%)',
+        coverTag: 'READING & PHONICS',
+        coverTitle: 'ইংরেজি রিডিং\nসহজ গাইড',
+        coverSub: 'অক্ষরের সাউন্ড • বানান • সঠিক উচ্চারণ',
+        description: 'যারা ইংরেজি রিডিং পড়তে গিয়ে আটকে যান, তাদের জন্য অক্ষরের সাউন্ড, ফনিক্স ও বানান শেখার সহজ বাংলা বই।',
+        highlights: [
+          'A–Z প্রতিটি অক্ষরের সহজ বাংলা সাউন্ড চার্ট',
+          'বড় ইংরেজি শব্দ ভেঙে পড়ার জাদুকরী নিয়ম',
+          'ছোট গল্প ও সংবাদপত্র পড়ে অনুশীলনের ব্যবস্থা',
+          'ক্যাশ অন ডেলিভারিতে সারা দেশে পৌঁছে যাবে'
+        ],
+        chapters: [
+          'অধ্যায় ১: Vowel ও Consonant-এর আসল উচ্চারণ',
+          'অধ্যায় ২: ২ ও ৩ অক্ষরের শব্দ গঠনের সহজ সূত্র',
+          'অধ্যায় ৩: দীর্ঘ শব্দ ভেঙে সঠিক রিডিং পড়া',
+          'অধ্যায় ৪: অনুচ্ছেদ ও গল্প পড়ে আত্মবিশ্বাস তৈরি'
+        ]
+      },
+      {
+        id: 'book-kids-3',
+        title: 'কিডস ফনিক্স ও ইংলিশ স্টার্টার',
+        author: 'Hafez Kawsar (কাওসার আল মামুন)',
+        category: 'Kids',
+        badge: 'New',
+        price: 380,
+        oldPrice: 500,
+        edition: 'রঙিন ইলাস্ট্রেশন সংস্করণ',
+        pages: '১৬০ পৃষ্ঠা',
+        deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি',
+        coverImage: '',
+        gradient: 'linear-gradient(155deg, #14532d 0%, #059669 55%, #0d9488 100%)',
+        coverTag: 'KIDS ENGLISH',
+        coverTitle: 'কিডস ফনিক্স ও\nইংলিশ স্টার্টার',
+        coverSub: 'ছোটদের জন্য সহজ উচ্চারণ ও শব্দভাণ্ডার',
+        description: 'ছোট বাচ্চাদের খেলার ছলে ইংরেজি অক্ষরের সাউন্ড, সহজ শব্দ ও ছোট বাক্য শেখানোর জন্য বিশেষভাবে তৈরি বই।',
+        highlights: [
+          'ছোটদের উপযোগী সহজ ভাষা ও বড় ফন্ট',
+          'প্রতিটি শব্দের সঙ্গে বাংলা উচ্চারণ ও অর্থ',
+          'অভিভাবকদের জন্য বাসায় পড়ানোর সহজ গাইড',
+          'মজাদার প্র্যাকটিস ও রিডিং এক্সারসাইজ'
+        ],
+        chapters: [
+          'অধ্যায় ১: মজার ফনিক্স ও অক্ষর পরিচিতি',
+          'অধ্যায় ২: পরিবার, স্কুল ও প্রকৃতির ২০০+ শব্দ',
+          'অধ্যায় ৩: ছোটদের সহজ ইংরেজি সংলাপ',
+          'অধ্যায় ৪: প্রতিদিনের ছোট বাক্য অনুশীলন'
+        ]
+      },
+      {
+        id: 'book-vocab-4',
+        title: 'দৈনন্দিন স্পোকেন ভোকাবুলারি হ্যান্ডবুক',
+        author: 'Hafez Kawsar (কাওসার আল মামুন)',
+        category: 'Vocabulary',
+        badge: '',
+        price: 350,
+        oldPrice: 450,
+        edition: 'পকেট ও ডেস্ক সংস্করণ',
+        pages: '১৮০ পৃষ্ঠা',
+        deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি',
+        coverImage: '',
+        gradient: 'linear-gradient(155deg, #312e81 0%, #4338ca 55%, #6d28d9 100%)',
+        coverTag: 'VOCABULARY',
+        coverTitle: 'স্পোকেন\nভোকাবুলারি',
+        coverSub: '১৫০০+ দরকারি শব্দ ও বাস্তব বাক্য',
+        description: 'প্রতিদিনের কথোপকথনে সবচেয়ে বেশি ব্যবহৃত শব্দ, ফ্রেজাল ভার্ব ও সহজ উদাহরণ বাক্যের সমৃদ্ধ সংকলন।',
+        highlights: [
+          'বিষয়ভিত্তিক ১৫০০+ সবচেয়ে দরকারি ইংরেজি শব্দ',
+          'প্রতিটি শব্দের উচ্চারণ, অর্থ ও বাস্তব উদাহরণ',
+          'মুখস্থ নয়—বাক্যে ব্যবহার করে শেখার পদ্ধতি',
+          'ভ্রমণ, চাকরি ও দৈনন্দিন জীবনের জন্য উপযোগী'
+        ],
+        chapters: [
+          'অধ্যায় ১: প্রতিদিনের ক্রিয়াপদ (Daily Action Verbs)',
+          'অধ্যায় ২: অফিস, ব্যবসা ও পড়াশোনার শব্দভাণ্ডার',
+          'অধ্যায় ৩: অনুভূতি ও মতামত প্রকাশের শব্দ',
+          'অধ্যায় ৪: গুরুত্বপূর্ণ Phrasal Verbs ও Idioms'
+        ]
+      },
+      {
+        id: 'book-combo-5',
+        title: 'Spoken, Reading & Kids Combo Pack',
+        author: 'Hafez Kawsar (কাওসার আল মামুন)',
+        category: 'Combo',
+        badge: 'Best Seller',
+        price: 990,
+        oldPrice: 1330,
+        edition: '৩টি বইয়ের কম্বো সেট',
+        pages: '৫৯৬ পৃষ্ঠা (মোট)',
+        deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি',
+        coverImage: '',
+        gradient: 'linear-gradient(155deg, #7c2d12 0%, #c2410c 52%, #b91c1c 100%)',
+        coverTag: 'COMBO OFFER',
+        coverTitle: '৩টি বইয়ের\nকম্বো প্যাক',
+        coverSub: 'স্পোকেন + রিডিং + কিডস ফনিক্স একসাথে',
+        description: 'একসাথে স্পোকেন, রিডিং ও কিডস ফনিক্স—তিনটি বইয়ে বিশেষ কম্বো ছাড় এবং সারা বাংলাদেশে সম্পূর্ণ ফ্রি ডেলিভারি।',
+        highlights: [
+          'এক অর্ডারে ৩টি প্রিন্টেড বই ও ভিডিও গাইড',
+          'আলাদা কেনার চেয়ে ৳৩৪০ টাকা সরাসরি সাশ্রয়',
+          'পরিবারের বড় ও ছোট সবার জন্য উপযোগী সেট',
+          'ক্যাশ অন ডেলিভারি ও অনলাইন পেমেন্ট সুবিধা'
+        ],
+        chapters: [
+          'বই ১: SPOKEN ENGLISH — ফুল ভিডিও কোর্স',
+          'বই ২: সহজ বাংলায় ইংরেজি রিডিং গাইড',
+          'বই ৩: কিডস ফনিক্স ও ইংলিশ স্টার্টার'
+        ]
+      }
+    ];
+
+    const stored = v11ReadLS('eha_books', []);
+    if (!Array.isArray(stored) || stored.length === 0) {
+      return defaults;
+    }
+
+    // Merge stored books with defaults so Spoken/Reading/Kids are ALWAYS visible unless deleted in future
+    const byId = new Map();
+    stored.forEach(b => {
+      if (!b || !b.id) return;
+      const fallback = defaults.find(d => d.id === b.id);
+      byId.set(b.id, {
+        ...(fallback || {}),
+        ...b,
+        category: b.category || (fallback ? fallback.category : 'Spoken'),
+        coverImage: b.coverImage || (fallback ? fallback.coverImage : ''),
+        oldPrice: (b.oldPrice != null && Number(b.oldPrice) > 0) ? Number(b.oldPrice) : (fallback ? fallback.oldPrice : 0),
+        deliveryNote: b.deliveryNote || 'সারা বাংলাদেশে ফ্রি ডেলিভারি'
+      });
+    });
+
+    // If user only had 1-2 old seeded books, ensure Reading, Kids & Vocabulary books also show up right away
+    defaults.forEach(d => {
+      if (!byId.has(d.id)) {
+        // Avoid duplicating Spoken if user renamed it
+        const titleLower = String(d.title).toLowerCase();
+        const existsByTitle = Array.from(byId.values()).some(x => String(x.title || '').toLowerCase() === titleLower);
+        if (!existsByTitle) byId.set(d.id, d);
+      }
+    });
+
+    return Array.from(byId.values());
+  }
+
+  function v11RenderCoverVisual(b) {
+    if (b.coverImage) {
+      return `<img src="${v11Esc(b.coverImage)}" alt="${v11Esc(b.title)}" class="w-full h-full object-cover" />`;
+    }
+    const grad = b.gradient || 'linear-gradient(155deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%)';
+    const tag = b.coverTag || (b.category || 'EHA BOOK').toUpperCase();
+    const titleLines = v11Esc(b.coverTitle || b.title || 'English Book').replace(/\n/g, '<br/>');
+    const sub = v11Esc(b.coverSub || b.author || 'English Hujur Academy');
+    return `
+      <div class="w-full h-full flex flex-col justify-between p-5 text-white relative" style="background:${grad};">
+        <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 16px 16px;"></div>
+        <div class="relative z-10 flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-md bg-white/20 backdrop-blur text-[10px] font-bold tracking-wider">${v11Esc(tag)}</span>
+        </div>
+        <div class="relative z-10 my-auto py-4">
+          <div class="text-[11px] font-semibold uppercase tracking-widest text-white/80 mb-2">English Hujur Academy</div>
+          <h4 class="text-xl sm:text-[22px] font-extrabold leading-snug drop-shadow">${titleLines}</h4>
+          <p class="mt-2.5 text-xs text-white/85 leading-relaxed">${sub}</p>
+        </div>
+        <div class="relative z-10 pt-3 border-t border-white/20 flex items-center justify-between text-[11px] font-semibold text-white/90">
+          <span>${v11Esc(b.pages || 'হার্ড কপি বই')}</span>
+          <span>Hafez Kawsar</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function v11AddBookToCartAndCheckout(bookId, goCheckout) {
+    const books = v11GetBooksCatalog();
+    const b = books.find(x => x.id === bookId);
+    if (!b) return;
+    const item = {
+      id: b.id,
+      title: b.title,
+      price: Number(b.price) || 500,
+      qty: 1,
+      type: 'book',
+      image: b.coverImage || ''
+    };
+    if (window.state) {
+      if (!Array.isArray(window.state.cart)) window.state.cart = [];
+      const existing = window.state.cart.find(c => c.id === item.id);
+      if (existing) existing.qty = (Number(existing.qty) || 1) + 1;
+      else window.state.cart.push(item);
+      try { if (typeof persistCart === 'function') persistCart(); } catch (_) {}
+      try { if (typeof updateCartBadge === 'function') updateCartBadge(); } catch (_) {}
+    }
+    if (goCheckout && typeof window.navigate === 'function') {
+      window.navigate('checkout');
+    } else if (typeof toast === 'function') {
+      toast('বইটি কার্টে যোগ করা হয়েছে!');
+    }
+  }
+  window.v11AddBookToCartAndCheckout = v11AddBookToCartAndCheckout;
+
+  // Render full multi-book storefront HTML (matches image_869174.jpg layout in light-glass theme)
+  window.v11BuildBooksStoreHTML = function(catFilter, showAll) {
+    const books = v11GetBooksCatalog();
+    const activeCat = catFilter || window._v11BookCat || 'All';
+    window._v11BookCat = activeCat;
+    const expandAll = showAll != null ? showAll : Boolean(window._v11ShowAllBooks);
+    window._v11ShowAllBooks = expandAll;
+
+    const cats = ['All', ...Array.from(new Set(books.map(b => b.category || 'Spoken')))];
+    const filtered = activeCat === 'All' ? books : books.filter(b => (b.category || 'Spoken') === activeCat);
+    const displayBooks = expandAll ? filtered : filtered.slice(0, 8);
+
+    const filterPills = cats.map(cat => {
+      const isAct = cat === activeCat;
+      return `<button type="button" onclick="window.v11FilterBooks('${v11Esc(cat)}')" class="eha-v11-pill-btn ${isAct ? 'active' : 'bg-white/85 text-slate-700 border-slate-200 hover:border-blue-400 hover:text-blue-700'} px-4 py-2 rounded-full text-xs sm:text-sm font-bold border inline-flex items-center gap-1.5 cursor-pointer">
+        <span class="w-1.5 h-1.5 rounded-full ${isAct ? 'bg-white' : 'bg-blue-500'}"></span>
+        <span>${v11Esc(cat)}</span>
+      </button>`;
+    }).join('');
+
+    const cards = displayBooks.map(b => {
+      const price = Number(b.price) || 0;
+      const oldPrice = Number(b.oldPrice) || 0;
+      const off = oldPrice > price ? (oldPrice - price) : 0;
+      const badge = b.badge ? `<div class="eha-v11-ribbon">${v11Esc(b.badge)}</div>` : '';
+      const offPill = off > 0
+        ? `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold shadow">৳${off} OFF</span>`
+        : '';
+      return `
+        <article onclick="window.v11OpenBookDetail('${v11Esc(b.id)}')" class="eha-v11-card eha-cc-light group">
+          ${badge}
+          <div class="eha-v11-cover-wrap">
+            ${v11RenderCoverVisual(b)}
+            <div class="absolute top-2.5 right-2.5 z-10 flex flex-col items-end gap-1">
+              <span class="px-2.5 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold backdrop-blur">${v11Esc(b.category || 'Book')}</span>
+              ${offPill}
+            </div>
+            <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-slate-900/70 via-slate-900/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center">
+              <span class="px-3 py-1 rounded-full bg-white/95 text-blue-700 text-[11px] font-bold shadow">বিস্তারিত দেখুন →</span>
+            </div>
+          </div>
+          <div class="p-4 flex flex-col flex-1 justify-between text-center">
+            <div>
+              <h3 class="text-[15px] sm:text-base font-extrabold text-slate-900 group-hover:text-blue-700 transition leading-snug line-clamp-2">${v11Esc(b.title)}</h3>
+              <p class="mt-1 text-xs text-slate-500 font-medium">By ${v11Esc(b.author || 'Hafez Kawsar')}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-baseline gap-1.5 text-left">
+                <span class="text-base sm:text-lg font-extrabold text-emerald-700">৳${price}/-</span>
+                ${oldPrice > price ? `<span class="text-xs text-slate-400 line-through">৳${oldPrice}</span>` : ''}
+              </div>
+              <button type="button" onclick="event.stopPropagation(); window.v11AddBookToCartAndCheckout('${v11Esc(b.id)}', true)" title="অর্ডার করুন / কার্টে যোগ করুন" class="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-md hover:scale-105 transition shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    const hasMore = filtered.length > 8 && !expandAll;
+
+    return `
+      <section class="eha-v11-store">
+        <div class="text-center max-w-2xl mx-auto mb-7">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold mb-3">
+            হার্ড কপি ও প্র্যাকটিস গাইড
+          </span>
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">বইসমূহ</h1>
+          <p class="mt-2 text-sm sm:text-base text-slate-600">স্পোকেন, রিডিং, কিডস ও ভোকাবুলারি—যেকোনো বইয়ে ক্লিক করে বিস্তারিত দেখে অর্ডার করুন।</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-8">
+          ${filterPills}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          ${cards}
+        </div>
+
+        ${hasMore ? `
+          <div class="mt-9 flex justify-center">
+            <button type="button" onclick="window.v11ToggleShowAllBooks()" class="eha-v11-viewmore px-7 py-2.5 rounded-full bg-white text-blue-700 font-bold text-sm border border-blue-200 transition inline-flex items-center gap-2">
+              <span>View More</span>
+              <span>⌄</span>
+            </button>
+          </div>
+        ` : ''}
+      </section>
+    `;
+  };
+
+  window.v11FilterBooks = function(cat) {
+    window._v11BookCat = cat;
+    const root = document.getElementById('view-root') || document.querySelector('main');
+    if (root) {
+      root.innerHTML = window.v11BuildBooksStoreHTML(cat, window._v11ShowAllBooks);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  window.v11ToggleShowAllBooks = function() {
+    window._v11ShowAllBooks = true;
+    const root = document.getElementById('view-root') || document.querySelector('main');
+    if (root) {
+      root.innerHTML = window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', true);
+    }
+  };
+
+  // Dedicated SEPARATE Full Book Detail Landing Page when ANY book card is clicked!
+  window.v11OpenBookDetail = function(bookId) {
+    const books = v11GetBooksCatalog();
+    const b = books.find(x => x.id === bookId) || books[0];
+    if (!b) return;
+    window._v11ActiveBookId = b.id;
+    window._v11BookQty = 1;
+
+    const root = document.getElementById('view-root') || document.querySelector('main');
+    if (!root) return;
+
+    const price = Number(b.price) || 500;
+    const oldPrice = Number(b.oldPrice) || 0;
+    const saved = oldPrice > price ? (oldPrice - price) : 0;
+    const pct = oldPrice > price ? Math.round((saved / oldPrice) * 100) : 0;
+    const highlights = Array.isArray(b.highlights) && b.highlights.length ? b.highlights : [
+      'সহজ বাংলায় বাস্তবভিত্তিক ব্যাখ্যা ও উদাহরণ',
+      'প্রতিটি অধ্যায়ের সঙ্গে অনুশীলনের সুযোগ',
+      'ক্যাশ অন ডেলিভারি ও অনলাইন পেমেন্ট সুবিধা',
+      b.deliveryNote || 'সারা বাংলাদেশে ফ্রি ডেলিভারি'
+    ];
+    const chapters = Array.isArray(b.chapters) && b.chapters.length ? b.chapters : [
+      'অধ্যায় ১: মৌলিক ধারণা ও সহজ নিয়ম',
+      'অধ্যায় ২: দৈনন্দিন ব্যবহার ও প্র্যাকটিস',
+      'অধ্যায় ৩: উদাহরণ ও বাস্তব কথোপকথন'
+    ];
+
+    root.innerHTML = `
+      <section class="max-w-6xl mx-auto px-4 py-7 sm:py-10">
+        <button type="button" onclick="window.navigate('books')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 hover:bg-blue-50 text-blue-700 border border-blue-200 text-sm font-bold shadow-sm transition mb-6">
+          <span>←</span>
+          <span>সকল বইসমূহে ফিরে যান</span>
+        </button>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <!-- Left: Book Cover -->
+          <div class="lg:col-span-5">
+            <div class="eha-v11-card eha-cc-light rounded-3xl overflow-hidden border border-blue-100 shadow-xl" style="cursor:default;">
+              ${b.badge ? `<div class="eha-v11-ribbon">${v11Esc(b.badge)}</div>` : ''}
+              <div class="aspect-[3/4] w-full overflow-hidden">
+                ${v11RenderCoverVisual(b)}
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2 justify-center">
+              <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">${v11Esc(b.edition || 'প্রিন্টেড হার্ড কপি')}</span>
+              <span class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">${v11Esc(b.pages || 'বিস্তারিত গাইড')}</span>
+              <span class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">${v11Esc(b.deliveryNote || 'সারা বাংলাদেশে ফ্রি ডেলিভারি')}</span>
+            </div>
+          </div>
+
+          <!-- Right: Full Book Landing Details -->
+          <div class="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-8 border border-blue-100 bg-white/95 shadow-xl">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold">${v11Esc(b.category || 'Book')}</span>
+              ${saved > 0 ? `<span class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold">৳${saved} ছাড় (${pct}% OFF)</span>` : ''}
+              <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">★ ৪.৯/৫ শিক্ষার্থী রেটিং</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">${v11Esc(b.title)}</h1>
+            <p class="mt-2 text-sm sm:text-base font-semibold text-blue-700">লেখক: ${v11Esc(b.author || 'Hafez Kawsar (কাওসার আল মামুন)')}</p>
+
+            <p class="mt-4 text-slate-700 text-sm sm:text-base leading-relaxed">${v11Esc(b.description || '')}</p>
+
+            <!-- Price Box -->
+            <div class="mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-bold text-slate-500">বিশেষ মূল্য</div>
+                <div class="flex items-baseline gap-2.5 mt-0.5">
+                  <span class="text-3xl sm:text-4xl font-extrabold text-emerald-700" id="v11-total-price">৳${price}</span>
+                  ${oldPrice > price ? `<span class="text-lg text-slate-400 line-through">৳${oldPrice}</span>` : ''}
+                </div>
+                <div class="text-xs font-semibold text-emerald-700 mt-1">✓ ${v11Esc(b.deliveryNote || 'সারা বাংলাদেশে ফ্রি ডেলিভারি')} • ক্যাশ অন ডেলিভারি আছে</div>
+              </div>
+
+              <div class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-blue-200">
+                <button type="button" onclick="window.v11ChangeQty(-1, ${price})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">−</button>
+                <span id="v11-qty-val" class="w-8 text-center font-extrabold text-slate-900">1</span>
+                <button type="button" onclick="window.v11ChangeQty(1, ${price})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">+</button>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-6 flex flex-col sm:flex-row gap-3">
+              <button type="button" onclick="window.v11BuyNow('${v11Esc(b.id)}')" class="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-base shadow-lg transition">
+                এখনই অর্ডার করুন
+              </button>
+              <button type="button" onclick="window.v11AddBookToCartAndCheckout('${v11Esc(b.id)}', false)" class="py-3.5 px-6 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-sm transition">
+                কার্টে যোগ করুন
+              </button>
+            </div>
+
+            <!-- Highlights -->
+            <div class="mt-7">
+              <h2 class="text-lg font-extrabold text-slate-900 mb-3">এই বইটিতে যা যা থাকছে</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${highlights.map(h => `
+                  <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-slate-700">
+                    <span class="text-emerald-600 font-extrabold mt-0.5">✓</span>
+                    <span>${v11Esc(h)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Chapters / Index -->
+            <div class="mt-7">
+              <h2 class="text-lg font-extrabold text-slate-900 mb-3">সূচিপত্র (এক নজরে)</h2>
+              <div class="space-y-2">
+                ${chapters.map((ch, idx) => `
+                  <div class="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800">
+                    <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <span>${v11Esc(ch)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.v11ChangeQty = function(delta, unitPrice) {
+    const next = Math.max(1, Math.min(20, (window._v11BookQty || 1) + delta));
+    window._v11BookQty = next;
+    const qEl = document.getElementById('v11-qty-val');
+    const pEl = document.getElementById('v11-total-price');
+    if (qEl) qEl.textContent = String(next);
+    if (pEl) pEl.textContent = '৳' + (next * unitPrice);
+  };
+
+  window.v11BuyNow = function(bookId) {
+    const books = v11GetBooksCatalog();
+    const b = books.find(x => x.id === bookId);
+    if (!b) return;
+    const qty = window._v11BookQty || 1;
+    if (window.state) {
+      window.state.cart = [{
+        id: b.id,
+        title: b.title,
+        price: Number(b.price) || 500,
+        qty: qty,
+        type: 'book',
+        image: b.coverImage || ''
+      }];
+      try { if (typeof persistCart === 'function') persistCart(); } catch (_) {}
+      try { if (typeof updateCartBadge === 'function') updateCartBadge(); } catch (_) {}
+    }
+    if (typeof window.navigate === 'function') window.navigate('checkout');
+  };
+
+  // CRITICAL FIX: Override viewBooks() directly so clicking 'বই' ALWAYS renders the multi-book storefront grid!
+  window.viewBooks = function() {
+    return window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', window._v11ShowAllBooks);
+  };
+  // Keep global binding synced in case switch calls local/global viewBooks
+  window.ehaOpenBookLandingPage = window.v11OpenBookDetail;
+
+  // Enforce after navigate('books') as well (handles closure-scoped viewBooks inside original script!)
+  if (typeof window.navigate === 'function' && !window.navigate._ehaV11) {
+    const prevNav = window.navigate;
+    window.navigate = function(route, param) {
+      prevNav(route, param);
+      if (route === 'books') {
+        const root = document.getElementById('view-root') || document.querySelector('main');
+        if (root) {
+          if (param && typeof param === 'string') {
+            window.v11OpenBookDetail(param);
+          } else {
+            root.innerHTML = window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', window._v11ShowAllBooks);
+          }
+        }
+        setTimeout(() => {
+          const r2 = document.getElementById('view-root') || document.querySelector('main');
+          if (r2 && !r2.querySelector('.eha-v11-store') && !window._v11ActiveBookId) {
+            r2.innerHTML = window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', window._v11ShowAllBooks);
+          }
+        }, 120);
+      } else {
+        window._v11ActiveBookId = null;
+      }
+    };
+    window.navigate._ehaV11 = true;
+  }
+
+  // Also patch the case 'books': if already on 'books' route right now
+  if (window.state && window.state.route === 'books') {
+    const root = document.getElementById('view-root') || document.querySelector('main');
+    if (root) root.innerHTML = window.v11BuildBooksStoreHTML(window._v11BookCat || 'All', window._v11ShowAllBooks);
+  }
+})();
+</script>
+<!-- EHA_V11_BOOKS_END -->
 
 </body>
 </html>

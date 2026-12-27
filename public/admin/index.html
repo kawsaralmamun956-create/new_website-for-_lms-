@@ -988,8 +988,8 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs text-brand-muted mb-1">ইন্ট্রো ভিডিও URL (YouTube Embed)</label>
-                    <input type="text" value="${d.introVideoUrl}" oninput="updateDraft('introVideoUrl', this.value)" placeholder="https://www.youtube.com/embed/..." class="w-full px-4 py-2.5 rounded-xl input-dark text-sm" />
+                    <label class="block text-xs text-brand-muted mb-1">ইন্ট্রো ভিডিও URL (যেকোনো লিংক: Vimeo / Google Drive / Loom / Facebook / MP4 / YouTube)</label>
+                    <input type="text" value="${d.introVideoUrl}" oninput="updateDraft('introVideoUrl', this.value)" placeholder="যেকোনো ভিডিও URL দিন (Vimeo / Google Drive / Loom / MP4 / YouTube)" class="w-full px-4 py-2.5 rounded-xl input-dark text-sm" />
                   </div>
                   <div>
                     <label class="block text-xs text-brand-muted mb-1">ক্লাসের সময়সূচি / প্ল্যাটফর্ম</label>
@@ -1061,7 +1061,7 @@
                           <div>
                             <label class="block text-xs text-brand-muted mb-1">ভিডিওর ধরন</label>
                             <select onchange="updateModuleField('${m.id}', 'videoType', this.value)" class="w-full px-3 py-2 rounded-xl input-dark text-sm">
-                              <option ${m.videoType==='YouTube'?'selected':''}>YouTube</option>
+                              <option ${(!m.videoType || m.videoType==='Auto')?'selected':''}>Auto (Any Link)</option><option ${m.videoType==='Vimeo'?'selected':''}>Vimeo</option><option ${m.videoType==='Google Drive'?'selected':''}>Google Drive</option><option ${m.videoType==='Direct MP4'?'selected':''}>Direct MP4</option><option ${m.videoType==='Loom / Wistia'?'selected':''}>Loom / Wistia</option><option ${m.videoType==='Facebook Video'?'selected':''}>Facebook Video</option><option ${m.videoType==='YouTube'?'selected':''}>YouTube</option>
                               <option ${m.videoType==='Vimeo'?'selected':''}>Vimeo</option>
                               <option ${m.videoType==='Direct MP4'?'selected':''}>Direct MP4</option>
                             </select>
@@ -1069,7 +1069,7 @@
                         </div>
                         <div>
                           <label class="block text-xs text-brand-muted mb-1">Video URL / Embed Link</label>
-                          <input type="text" value="${m.videoUrl}" oninput="updateModuleField('${m.id}', 'videoUrl', this.value)" placeholder="https://www.youtube.com/embed/..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" />
+                          <input type="text" value="${m.videoUrl}" oninput="updateModuleField('${m.id}', 'videoUrl', this.value)" placeholder="যেকোনো ভিডিও URL দিন (Vimeo / Google Drive / Loom / MP4 / YouTube)" class="w-full px-3 py-2 rounded-xl input-dark text-sm" />
                         </div>
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                           <input type="text" value="${m.pdfName}" placeholder="সংযুক্ত PDF ফাইল (কোনো ফাইল নেই)" readonly class="flex-1 px-3 py-2 rounded-xl input-dark text-xs text-blue-300" />
@@ -1231,7 +1231,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-white">পিডিএফ ও লেকচার শিট ব্যবস্থাপনা</h1>
-              <p class="text-xs text-brand-muted">পেইড PDF আপলোড, মূল্য এডিট, থাম্বনেইল ও প্রিভিউ পাতা নির্ধারণ করুন।</p>
+              <p class="text-xs text-brand-muted">পেইড PDF আপলোড, মূল্য এডিট, থাম্বনেইল ও প্রিভিউ পাতা নির্ধারণ করুন।</p><div class="mt-2 flex flex-wrap gap-2"><span class="eha-ratio-hint">📐 PDF থাম্বনেইল সাইজ: 3:4 (600×800px Portrait)</span><span class="eha-ratio-hint">📖 প্রিভিউ পেজ: 3:4 (একাধিক পাতা আপলোডযোগ্য)</span></div>
             </div>
             <button type="button" onclick="openPdfFormModal(null)" class="px-5 py-2.5 rounded-xl text-sm font-semibold btn-primary flex items-center gap-2"><i data-lucide="file-up" class="w-4 h-4"></i> নতুন PDF আপলোড করুন</button>
           </div>
@@ -1623,15 +1623,15 @@
                 <div><label class="block text-xs text-black font-semibold mb-1">রানিং ব্যাচ</label><input id="cfg-st-batches" value="${cfg.stats?.batches || '৫০+'}" class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
                 <div><label class="block text-xs text-black font-semibold mb-1">শিক্ষার্থী রেটিং</label><input id="cfg-st-rating" value="${cfg.stats?.rating || '৪.৯/৫'}" class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
               </div>
-              <div><label class="block text-xs text-black font-semibold mb-1">হোমপেজ হিরো ভিডিও URL (ওয়েবসাইটে ঢুকেই অটো-প্লে হবে)</label><input id="cfg-hero-vid" value="${cfg.homeHeroVideoUrl || ''}" placeholder="https://youtu.be/..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
+              <div><label class="block text-xs text-black font-semibold mb-1">হোমপেজ হিরো ভিডিও URL (ওয়েবসাইটে ঢুকেই অটো-প্লে হবে)</label><input id="cfg-hero-vid" value="${cfg.homeHeroVideoUrl || ''}" placeholder="যেকোনো ভিডিওর সরাসরি লিংক পেস্ট করুন..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
             </div>
 
             <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
-              <div class="text-sm font-bold text-slate-900">ক্লিন ভিডিও এমবেড লিংক (YouTube URL)</div>
+              <div class="text-sm font-bold text-slate-900">ইউনিভার্সাল ভিডিও লিংক (যেকোনো প্ল্যাটফর্ম — Vimeo, Drive, Loom, Facebook, MP4, YouTube)</div>
               <p class="text-[11px] text-slate-600">লিংক দিলেই ওয়েবসাইটের ক্লিন প্লেয়ারে (বিজ্ঞাপন ও বাড়তি লোগো ছাড়া) ভিডিওটি প্লে হবে।</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><label class="block text-xs text-slate-700 font-semibold mb-1">হোমপেজ মিশন ভিডিও URL</label><input id="cfg-mission-vid" value="${cfg.missionVideoUrl || ''}" placeholder="https://youtu.be/..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
-                <div><label class="block text-xs text-slate-700 font-semibold mb-1">ওয়ান-টু-ওয়ান ভিআইপি ভিডিও URL</label><input id="cfg-vip-vid" value="${cfg.vipVideoUrl || ''}" placeholder="https://youtu.be/..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
+                <div><label class="block text-xs text-slate-700 font-semibold mb-1">হোমপেজ মিশন ভিডিও URL</label><input id="cfg-mission-vid" value="${cfg.missionVideoUrl || ''}" placeholder="যেকোনো ভিডিওর সরাসরি লিংক পেস্ট করুন..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
+                <div><label class="block text-xs text-slate-700 font-semibold mb-1">ওয়ান-টু-ওয়ান ভিআইপি ভিডিও URL</label><input id="cfg-vip-vid" value="${cfg.vipVideoUrl || ''}" placeholder="যেকোনো ভিডিওর সরাসরি লিংক পেস্ট করুন..." class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
                 <div><label class="block text-xs text-slate-700 font-semibold mb-1">VIP হিরো শিরোনাম</label><input id="cfg-vip-title" value="${cfg.vipTitle || ''}" class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
                 <div><label class="block text-xs text-slate-700 font-semibold mb-1">VIP হিরো সাবটাইটেল</label><input id="cfg-vip-sub" value="${cfg.vipSubtitle || ''}" class="w-full px-3 py-2 rounded-xl input-dark text-sm" /></div>
               </div>
@@ -1869,7 +1869,7 @@
       return `
         <div class="space-y-5 fade-in">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div><h1 class="text-2xl font-bold text-white">ফ্রি রিসোর্স ব্যবস্থাপনা</h1><p class="text-xs text-brand-muted">নতুন ফ্রি PDF/ওয়ার্কশিট যোগ, এডিট ও মুছে ফেলুন।</p></div>
+            <div><h1 class="text-2xl font-bold text-white">ফ্রি রিসোর্স ব্যবস্থাপনা</h1><p class="text-xs text-brand-muted">নতুন ফ্রি PDF, ওয়ার্কশিট বা ভিডিও রিসোর্স যোগ, এডিট ও মুছে ফেলুন।</p><div class="mt-2 flex flex-wrap gap-2"><span class="eha-ratio-hint">📐 রিসোর্স থাম্বনেইল সাইজ: 16:9 (640×360px)</span><span class="eha-ratio-hint">🎬 ভিডিও লিংক: Vimeo / Drive / Loom / MP4 / YouTube</span></div></div>
             <button type="button" onclick="openFreeResourceModal(null)" class="px-5 py-2.5 rounded-xl text-sm font-semibold btn-primary flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> নতুন রিসোর্স যোগ করুন</button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1943,7 +1943,7 @@
 
           <!-- Hardcopy Book Landing Page Editor -->
           <div class="glass-card rounded-2xl p-6 space-y-4 border-2 border-brand-blue/30">
-            <h2 class="text-lg font-bold text-slate-900">হার্ডকপি বইয়ের ল্যান্ডিং পেজ এডিটর</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg font-bold text-slate-900">হার্ডকপি বইয়ের ল্যান্ডিং পেজ এডিটর</h2><span class="eha-ratio-hint">📐 বইয়ের কভার/মকআপ সাইজ: 3:4 (600×800px)</span></div>
             <div class="flex items-center gap-4">
               <div class="w-16 h-20 rounded-xl border bg-blue-50 overflow-hidden flex items-center justify-center shrink-0">
                 ${b.coverImage ? `<img src="${b.coverImage}" class="w-full h-full object-cover" />` : `<span class="text-[10px] text-slate-500 text-center">কভার</span>`}
@@ -2132,17 +2132,14 @@
         case 'courses': main.innerHTML = viewCoursesTable(); break;
         case 'course-form': main.innerHTML = viewCourseForm(); break;
         case 'pdfs': main.innerHTML = viewPdfs(); break;
-        case 'orders': main.innerHTML = viewOrders(); break;
+        case 'orders': window.renderV3Orders(); return;
         case 'gallery': main.innerHTML = viewGallery(); break;
         case 'bundles': main.innerHTML = viewBundlesAdmin(); break;
         case 'settings': main.innerHTML = viewSettings(); break;
         case 'books': main.innerHTML = viewBooksAdmin(); break;
         case 'free-resources': main.innerHTML = viewFreeResourcesAdmin(); break;
         case 'landing': main.innerHTML = viewLandingBuilder(); break;
-        case 'students':
-          main.innerHTML = viewSimpleList('শিক্ষার্থী ও ইউজার ব্যবস্থাপনা', 'নিবন্ধিত শিক্ষার্থীদের তালিকা দেখুন।',
-            `<div class="glass-card rounded-2xl overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-brand-navy/80 text-xs text-brand-muted border-b border-brand-border"><tr><th class="px-4 py-3">নাম</th><th class="px-4 py-3">ইমেইল</th><th class="px-4 py-3">মোবাইল</th><th class="px-4 py-3">কোর্স</th><th class="px-4 py-3">স্ট্যাটাস</th><th class="px-4 py-3 text-right">ইনভয়েস</th></tr></thead><tbody class="divide-y divide-brand-border/60">${state.students.map(u => `<tr><td class="px-4 py-3 text-white font-medium">${u.name}</td><td class="px-4 py-3 text-brand-muted">${u.email}</td><td class="px-4 py-3 text-brand-muted">${u.phone}</td><td class="px-4 py-3">${u.enrolled}</td><td class="px-4 py-3 text-emerald-400 text-xs font-semibold">${u.status}</td></tr>`).join('')}</tbody></table></div></div>`);
-          break;
+        case 'students': window.renderV3Students(); return;
         case 'reviews': main.innerHTML = viewReviewsAdmin(); break;
         case 'notices':
           main.innerHTML = viewSimpleList('নোটিশ ও অ্যালার্ট ব্যবস্থাপনা', 'ওয়েবসাইটের উপরের নোটিশ বার সম্পাদনা করুন।',
@@ -3352,7 +3349,7 @@
       { id: 'v3-demo', label: '📞 VIP ডেমো বুকিং লিড', fn: 'window.renderV3DemoBookings()' },
       { id: 'v3-cms', label: '🎨 হোম, VIP ও FAQ কন্ট্রোল', fn: 'window.renderV3CmsSections()' }
     ];
-    sec.innerHTML = `<div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">উন্নত কন্ট্রোল (V3)</div>` +
+    sec.innerHTML = `<div class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">উন্নত কন্ট্রোল</div>` +
       items.map(it => `<button type="button" onclick="${it.fn}" class="w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition">${it.label}</button>`).join('');
     nav.appendChild(sec);
   }
@@ -3372,6 +3369,1143 @@
   } else {
     setTimeout(injectV3Sidebar, 180);
   }
+})();
+</script>
+
+
+<script id="eha-admin-v4-enhancer">
+(function() {
+  // Automatically add ratio hint + universal video URL preview to any native modal when opened
+  function enhanceOpenModal() {
+    const mc = document.getElementById('modal-content');
+    if (!mc || mc.dataset.ehaV4Done === mc.innerHTML.slice(0, 120)) return;
+    mc.dataset.ehaV4Done = mc.innerHTML.slice(0, 120);
+    const txt = mc.textContent || '';
+
+    // PDF Upload/Edit modal ratio hints & extra fields hint
+    if (txt.includes('PDF আপলোড') || txt.includes('PDF এডিট')) {
+      if (!mc.querySelector('.eha-pdf-ratio-box')) {
+        const box = document.createElement('div');
+        box.className = 'eha-pdf-ratio-box mx-5 mt-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1';
+        box.innerHTML = '<strong>📐 PDF ইমেজ ও ফাইল গাইড:</strong><br/>' +
+          '• <strong>কভার থাম্বনেইল সাইজ:</strong> 3:4 রেশিও (৬০০ × ৮০০ পিক্সেল, Portrait)<br/>' +
+          '• <strong>একটু পড়ুন প্রিভিউ পেজ:</strong> A4 বা 3:4 রেশিও (সর্বোচ্চ ৫–৬ পাতা দেওয়া ভালো)<br/>' +
+          '• <strong>মূল PDF ফাইল:</strong> Google Drive / Vercel Blob / যেকোনো সরাসরি ডাউনলোড লিংক ব্যবহার করুন।';
+        mc.insertBefore(box, mc.children[1] || null);
+      }
+    }
+
+    // Free Resource modal ratio hints & universal video URL field note
+    if (txt.includes('ফ্রি রিসোর্স') || txt.includes('রিসোর্স যোগ')) {
+      if (!mc.querySelector('.eha-free-ratio-box')) {
+        const box = document.createElement('div');
+        box.className = 'eha-free-ratio-box mx-5 mt-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1';
+        box.innerHTML = '<strong>📐 ফ্রি রিসোর্স ও ভিডিও গাইড:</strong><br/>' +
+          '• <strong>রিসোর্স থাম্বনেইল সাইজ:</strong> 16:9 রেশিও (৬৪০ × ৩৬০ পিক্সেল)<br/>' +
+          '• <strong>ভিডিও লিংক:</strong> Vimeo, Google Drive, Loom, Facebook, MP4 বা YouTube — যেকোনো লিংক দিন, সাথে সাথেই ওয়েবসাইটে প্লে হবে।';
+        mc.insertBefore(box, mc.children[1] || null);
+      }
+    }
+
+    // Add live instant video test button next to any video URL input inside the modal/page
+    mc.querySelectorAll('input[type="url"], input[placeholder*="ভিডিও"]').forEach(inp => {
+      if (inp.dataset.ehaTestBtn) return;
+      inp.dataset.ehaTestBtn = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold border border-blue-200';
+      btn.textContent = '▶ লিংকটি টেস্ট করুন';
+      btn.onclick = () => {
+        const v = (inp.value || '').trim();
+        if (!v) return alert('প্রথমে একটি ভিডিও লিংক পেস্ট করুন।');
+        window.open(v, '_blank', 'noopener');
+      };
+      inp.insertAdjacentElement('afterend', btn);
+    });
+  }
+
+  // Watch DOM updates in modal & main workspace so every video URL field gets an instant hint
+  const obs = new MutationObserver(() => {
+    enhanceOpenModal();
+    const main = document.getElementById('admin-main');
+    if (main) {
+      main.querySelectorAll('input[placeholder*="ভিডিও"]').forEach(inp => {
+        if (inp.dataset.ehaMainTestBtn) return;
+        inp.dataset.ehaMainTestBtn = '1';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold border border-blue-200';
+        btn.textContent = '▶ এই ভিডিও লিংকটি টেস্ট করুন';
+        btn.onclick = () => {
+          const v = (inp.value || '').trim();
+          if (!v) return alert('প্রথমে একটি ভিডিও লিংক দিন।');
+          window.open(v, '_blank', 'noopener');
+        };
+        inp.insertAdjacentElement('afterend', btn);
+      });
+    }
+  });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
+
+<script id="eha-admin-v5">
+(function() {
+  function readLS(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; }
+  }
+  function writeLS(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function sync() {
+    if (typeof window.ehaBroadcastSync === 'function') window.ehaBroadcastSync();
+  }
+  function toast(msg, type) {
+    if (typeof window.showToast === 'function') window.showToast(msg, type || 'success');
+  }
+  function openModal(title, bodyHtml, maxW) {
+    const root = document.getElementById('modal-root');
+    const content = document.getElementById('modal-content');
+    if (!root || !content) return;
+    content.style.maxWidth = maxW || '46rem';
+    content.innerHTML = `<div class="p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 sticky top-0 bg-white z-10">
+        <h3 class="text-lg font-bold text-slate-900">${title}</h3>
+        <button type="button" onclick="document.getElementById('modal-root').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕</button>
+      </div>
+      ${bodyHtml}
+    </div>`;
+    root.classList.remove('hidden');
+  }
+  function closeModal() { document.getElementById('modal-root')?.classList.add('hidden'); }
+  window.ehaV5CloseModal = closeModal;
+
+  // =========================================================================
+  // 1. EXACT "ALL USERS" PANEL (Matching User Screenshot image_886dd5.png)
+  // =========================================================================
+  window.renderV3Students = function() {
+    const main = document.getElementById('admin-main');
+    if (!main) return;
+    const students = readLS('eha_students', []);
+    const courses = readLS('eha_courses', []);
+    const q = (window._v5StuQ || '').toLowerCase().trim();
+    const courseFilter = window._v5StuCourse || '';
+    const genderFilter = window._v5StuGender || '';
+    const sortBy = window._v5StuSort || 'newest';
+
+    let list = students.filter(s => {
+      const mQ = !q || [s.name, s.username, s.phone, s.email].some(v => String(v||'').toLowerCase().includes(q));
+      const mC = !courseFilter || (Array.isArray(s.enrolled) && s.enrolled.includes(courseFilter));
+      const mG = !genderFilter || String(s.gender||'').toLowerCase() === genderFilter.toLowerCase();
+      return mQ && mC && mG;
+    });
+    if (sortBy === 'name') list = [...list].sort((a,b) => String(a.name||'').localeCompare(String(b.name||'')));
+    if (sortBy === 'courses') list = [...list].sort((a,b) => (b.enrolled?.length||0) - (a.enrolled?.length||0));
+
+    const allCourseNames = Array.from(new Set([
+      ...courses.map(c => c.name || c.title).filter(Boolean),
+      'SPECIAL SPOKEN BATCH – 11',
+      'VIP 5-STAR SPOKEN ENGLISH — BATCH 3',
+      'প্রবাসী ইংলিশ — ভিআইপি ওয়ান-টু-ওয়ান কোর্স',
+      'ইংলিশ রিডিং পারি না — রেকর্ডেড কোর্স',
+      'ইংলিশ রিডিং লাইভ কোর্স',
+      'Special Spoken English – Batch-09 (Recorded)'
+    ]));
+
+    main.innerHTML = `
+      <div class="space-y-4 fade-in">
+        <!-- Top Row: Title + Search + Add User -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h1 class="text-2xl font-bold text-slate-800">All Users <span class="text-sm font-semibold text-blue-600">(${list.length})</span></h1>
+          <div class="flex items-center gap-2 flex-1 max-w-md min-w-[220px]">
+            <input type="text" value="${window._v5StuQ || ''}" oninput="window._v5StuQ=this.value;window.renderV3Students()" placeholder="Search username or phone no.." class="flex-1 px-4 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <button type="button" onclick="window.renderV3Students()" class="px-3.5 py-2 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold text-sm">🔍</button>
+          </div>
+          <button type="button" onclick="window.ehaOpenAddUserModal()" class="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold shadow-sm">+ Add User</button>
+        </div>
+
+        <!-- Filter & Action Toolbar (Exact Screenshot Layout) -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center gap-2 shadow-sm">
+          <input type="date" onchange="window._v5StuDate=this.value" title="Filter Join Date Range" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white" />
+          <select onchange="window._v5StuCourse=this.value;window.renderV3Students()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 bg-white min-w-[170px]">
+            <option value="">All Courses (সকল কোর্স)</option>
+            ${allCourseNames.map(cn => `<option value="${cn.replace(/"/g,'&quot;')}" ${courseFilter===cn?'selected':''}>${cn}</option>`).join('')}
+          </select>
+          <select onchange="window._v5StuGender=this.value;window.renderV3Students()" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold border-0">
+            <option value="">Gender ▾</option>
+            <option value="Male" ${genderFilter==='Male'?'selected':''}>Male</option>
+            <option value="Female" ${genderFilter==='Female'?'selected':''}>Female</option>
+          </select>
+          <select onchange="window._v5StuSort=this.value;window.renderV3Students()" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold border-0">
+            <option value="newest" ${sortBy==='newest'?'selected':''}>Sort By ▾</option>
+            <option value="name" ${sortBy==='name'?'selected':''}>Name (A-Z)</option>
+            <option value="courses" ${sortBy==='courses'?'selected':''}>Most Courses</option>
+          </select>
+          <button type="button" onclick="window.ehaV5BulkAction('SMS')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">💬 Send SMS</button>
+          <button type="button" onclick="window.ehaV5BulkAction('Email')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">✉ Send Email</button>
+          <button type="button" onclick="window.ehaV5BulkAction('Push Notice')" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">🔔 Push Notice</button>
+          <button type="button" onclick="window.ehaExportStudents()" class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold">Export as Excel ⬇</button>
+        </div>
+
+        <!-- Blue Divider Line -->
+        <div class="h-0.5 bg-sky-500 rounded-full"></div>
+
+        <!-- All Users Table -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-3"><input type="checkbox" onchange="document.querySelectorAll('.eha-stu-chk').forEach(c=>c.checked=this.checked)" /></th>
+                  <th class="px-2 py-3">Image</th>
+                  <th class="px-3 py-3">Name</th>
+                  <th class="px-3 py-3">Username</th>
+                  <th class="px-3 py-3">Phone</th>
+                  <th class="px-3 py-3">Email</th>
+                  <th class="px-2 py-3">Class</th>
+                  <th class="px-2 py-3">Job Holder</th>
+                  <th class="px-2 py-3">Achievements</th>
+                  <th class="px-3 py-3 text-center">Enrolled Courses</th>
+                  <th class="px-2 py-3">Join At</th>
+                  <th class="px-2 py-3">Access</th>
+                  <th class="px-3 py-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${list.length ? list.map(s => {
+                  const enr = Array.isArray(s.enrolled) ? s.enrolled : [];
+                  const badgeCls = enr.length > 0 ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600';
+                  return `<tr class="hover:bg-sky-50/40 transition">
+                    <td class="px-3 py-3"><input type="checkbox" class="eha-stu-chk" data-id="${s.id}" /></td>
+                    <td class="px-2 py-3">
+                      ${s.avatar ? `<img src="${s.avatar}" class="w-10 h-10 rounded-full object-cover border border-slate-200" />` : `<div class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm">${(s.name||'U')[0]}</div>`}
+                    </td>
+                    <td class="px-3 py-3 font-semibold text-slate-900 whitespace-nowrap">${s.name || '-'}</td>
+                    <td class="px-3 py-3 text-slate-700">${s.username || s.phone || '-'}</td>
+                    <td class="px-3 py-3 text-slate-700 whitespace-nowrap">${s.phone || '-'}</td>
+                    <td class="px-3 py-3 text-slate-700">${s.email || '-'}</td>
+                    <td class="px-2 py-3 text-slate-500 text-center">${s.studentClass || '-'}</td>
+                    <td class="px-2 py-3 text-slate-600 text-center">${s.jobHolder || 'No'}</td>
+                    <td class="px-2 py-3 text-slate-500 text-center">${s.achievements || '-'}</td>
+                    <td class="px-3 py-3 text-center">
+                      <button type="button" onclick="window.ehaV5ManageUserCourses('${s.id}')" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${badgeCls} hover:opacity-90">🎓 ${enr.length} ${enr.length===1?'Course':'Courses'}</button>
+                    </td>
+                    <td class="px-2 py-3 text-[11px] text-slate-600 whitespace-nowrap">${s.joinAt || '-'}</td>
+                    <td class="px-2 py-3 text-center">
+                      <button type="button" onclick="window.ehaToggleStudentAccess('${s.id}')" class="font-bold text-xs ${s.access!==false?'text-emerald-600':'text-red-600'}">${s.access!==false?'Yes':'No'}</button>
+                    </td>
+                    <td class="px-3 py-3">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <button type="button" title="Edit User" onclick="window.ehaV5EditUser('${s.id}')" class="w-7 h-7 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center justify-center">✎</button>
+                        <button type="button" title="Add Order / Assign Course" onclick="window.ehaOpenAddOrderFor('${s.id}')" class="w-7 h-7 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-sm font-bold flex items-center justify-center">+</button>
+                        <button type="button" title="Manage Enrolled Courses" onclick="window.ehaV5ManageUserCourses('${s.id}')" class="w-7 h-7 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xs flex items-center justify-center">🎓</button>
+                        <button type="button" title="View Orders & Profile" onclick="window.ehaV5ViewUserOrders('${s.id}')" class="w-7 h-7 rounded-full bg-orange-400 hover:bg-orange-500 text-white text-xs flex items-center justify-center">🧾</button>
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join('') : `<tr><td colspan="13" class="px-4 py-10 text-center text-slate-500">কোনো ইউজার পাওয়া যায়নি</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  window.ehaV5BulkAction = function(kind) {
+    const selected = Array.from(document.querySelectorAll('.eha-stu-chk:checked')).map(c => c.dataset.id);
+    if (!selected.length) return toast(`প্রথমে অন্তত ১ জন ইউজার সিলেক্ট করুন (${kind})।`, 'error');
+    openModal(`${kind} পাঠান (${selected.length} জন নির্বাচিত)`, `
+      <form onsubmit="event.preventDefault();window.ehaV5CloseModal();window.showToast('✓ ${selected.length} জনকে ${kind} কিউতে যুক্ত হয়েছে!','success')" class="space-y-3">
+        <div><label class="text-xs font-bold text-slate-700">বার্তা / নোটিশ লিখুন *</label><textarea required rows="4" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="শিক্ষার্থীদের জন্য বার্তা..."></textarea></div>
+        <div class="text-[11px] text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200">নোট: লাইভ সার্ভারে রিয়েল SMS/Email ডেলিভারির জন্য BulkSMSBD বা SMTP API Key যুক্ত থাকতে হবে।</div>
+        <div class="flex justify-end gap-2"><button type="button" onclick="window.ehaV5CloseModal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button><button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">পাঠান</button></div>
+      </form>`);
+  };
+
+  window.ehaV5EditUser = function(id) {
+    const s = readLS('eha_students', []).find(x => x.id === id);
+    if (!s) return;
+    openModal('ইউজার তথ্য সম্পাদনা করুন', `
+      <form onsubmit="window.ehaV5SaveEditUser(event,'${id}')" class="space-y-3">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold">নাম *</label><input name="name" value="${(s.name||'').replace(/"/g,'&quot;')}" required class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">মোবাইল</label><input name="phone" value="${s.phone||''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">ইমেইল</label><input name="email" value="${s.email||''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Class</label><input name="studentClass" value="${s.studentClass||''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Job Holder</label><select name="jobHolder" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option ${s.jobHolder!=='Yes'?'selected':''}>No</option><option ${s.jobHolder==='Yes'?'selected':''}>Yes</option></select></div>
+          <div><label class="text-xs font-bold">প্রোফাইল ছবির URL <span class="text-blue-600">(1:1 • 300×300px)</span></label><input name="avatar" value="${s.avatar||''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.ehaV5CloseModal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">সংরক্ষণ করুন</button>
+        </div>
+      </form>`);
+  };
+  window.ehaV5SaveEditUser = function(e, id) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const list = readLS('eha_students', []);
+    const s = list.find(x => x.id === id);
+    if (s) {
+      s.name = f.get('name'); s.phone = f.get('phone'); s.email = f.get('email');
+      s.studentClass = f.get('studentClass'); s.jobHolder = f.get('jobHolder'); s.avatar = f.get('avatar');
+    }
+    writeLS('eha_students', list); sync(); closeModal(); window.renderV3Students();
+    toast('✓ ইউজার তথ্য আপডেট হয়েছে!', 'success');
+  };
+
+  window.ehaV5ManageUserCourses = function(id) {
+    const s = readLS('eha_students', []).find(x => x.id === id);
+    if (!s) return;
+    const enr = Array.isArray(s.enrolled) ? s.enrolled : [];
+    const courses = readLS('eha_courses', []);
+    const catalog = Array.from(new Set([
+      ...courses.map(c => c.name || c.title).filter(Boolean),
+      'SPECIAL SPOKEN BATCH – 11',
+      'VIP 5-STAR SPOKEN ENGLISH — BATCH 3',
+      'প্রবাসী ইংলিশ — ভিআইপি ওয়ান-টু-ওয়ান কোর্স',
+      'ইংলিশ রিডিং পারি না — রেকর্ডেড কোর্স',
+      'ইংলিশ রিডিং লাইভ কোর্স',
+      'Special Spoken English – Batch-09 (Recorded)',
+      '৩০ দিনে ইংরেজি শেখার প্র্যাকটিক্যাল রুটিন | PDF',
+      'SPOKEN ENGLISH — ফুল ভিডিও কোর্স'
+    ]));
+    openModal(`কোর্স ও অ্যাক্সেস ম্যানেজমেন্ট: ${s.name || ''}`, `
+      <div class="space-y-4">
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-2">বর্তমান অ্যাক্সেসকৃত কোর্স/PDF (${enr.length}টি)</div>
+          ${enr.length ? `<div class="space-y-2">${enr.map((cn, idx) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-slate-900">
+              <span>🎓 ${cn}</span>
+              <button type="button" onclick="window.ehaV5RemoveCourse('${id}', ${idx})" class="px-2 py-0.5 rounded bg-red-100 text-red-700 hover:bg-red-200">সরিয়ে দিন</button>
+            </div>`).join('')}</div>` : `<div class="text-xs text-slate-500 p-3 bg-slate-50 rounded-xl">এই ইউজারের এখনো কোনো কোর্স যুক্ত নেই।</div>`}
+        </div>
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-700">নতুন কোর্স / PDF যুক্ত করুন</div>
+          <div class="flex flex-wrap gap-2">
+            <select id="eha-v5-assign-sel" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+              ${catalog.map(cn => `<option value="${cn.replace(/"/g,'&quot;')}">${cn}</option>`).join('')}
+            </select>
+            <button type="button" onclick="window.ehaV5AssignCourse('${id}', true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ ফ্রি অ্যাক্সেস</button>
+            <button type="button" onclick="window.ehaOpenAddOrderFor('${id}')" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">+ পেইড/আংশিক অর্ডার</button>
+          </div>
+        </div>
+      </div>`);
+  };
+  window.ehaV5AssignCourse = function(stuId, isFree) {
+    const sel = document.getElementById('eha-v5-assign-sel');
+    if (!sel) return;
+    const cn = sel.value;
+    const list = readLS('eha_students', []);
+    const s = list.find(x => x.id === stuId);
+    if (s) {
+      s.enrolled = s.enrolled || [];
+      if (!s.enrolled.includes(cn)) s.enrolled.push(cn);
+      writeLS('eha_students', list);
+      if (isFree) {
+        const orders = readLS('eha_orders', []);
+        orders.unshift({ id: 'EHA-' + Math.floor(100000+Math.random()*899999), studentName: s.name, phone: s.phone, email: s.email, items: cn, category: 'COURSE', total: 0, paidAmount: 0, shipping: 'ডিজিটাল ডেলিভারি', paymentType: 'Free Grant', trxId: 'ADMIN-FREE', paymentStatus: 'Free', orderStatus: 'Confirmed', createdAt: new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric'}) });
+        writeLS('eha_orders', orders);
+      }
+    }
+    sync(); window.ehaV5ManageUserCourses(stuId); window.renderV3Students();
+    toast('✓ কোর্সটি ইউজারের অ্যাকাউন্টে যুক্ত হয়েছে!', 'success');
+  };
+  window.ehaV5RemoveCourse = function(stuId, idx) {
+    const list = readLS('eha_students', []);
+    const s = list.find(x => x.id === stuId);
+    if (s && Array.isArray(s.enrolled)) s.enrolled.splice(idx, 1);
+    writeLS('eha_students', list); sync(); window.ehaV5ManageUserCourses(stuId); window.renderV3Students();
+    toast('✓ কোর্সটি সরানো হয়েছে', 'success');
+  };
+  window.ehaV5ViewUserOrders = function(stuId) {
+    const s = readLS('eha_students', []).find(x => x.id === stuId);
+    if (!s) return;
+    const orders = readLS('eha_orders', []).filter(o => (s.phone && o.phone === s.phone) || (s.email && o.email === s.email) || o.studentName === s.name);
+    openModal(`অর্ডার ইতিহাস: ${s.name || ''}`, `
+      ${orders.length ? `<div class="space-y-2">${orders.map(o => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs">
+          <div><div class="font-bold text-slate-900">${o.id} — ${o.items}</div><div class="text-slate-500">${o.paymentType} • ${o.createdAt}</div></div>
+          <div class="text-right"><div class="font-bold text-emerald-700">৳${o.total}</div><span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]">${o.paymentStatus}</span></div>
+        </div>`).join('')}</div>` : `<div class="text-sm text-slate-500 text-center py-6">এই ইউজারের এখনো কোনো অর্ডার নেই।</div>`}`);
+  };
+
+  // =========================================================================
+  // 2. UPGRADED PDF / PRODUCT EDITOR WITH MULTI-PAGE PREVIEW GALLERY & BRACKETED RATIOS
+  // =========================================================================
+  window.ehaV5OpenRichPdfModal = function(pdfId) {
+    const list = readLS('eha_pdfs', []);
+    const p = pdfId ? (list.find(x => x.id === pdfId) || {}) : {};
+    const previews = Array.isArray(p.previewImages) ? p.previewImages : [];
+    window._v5PdfPreviews = [...previews];
+    window._v5PdfCover = p.cover || p.image || '';
+
+    openModal(pdfId ? 'PDF / প্রোডাক্ট ও মিডিয়া গ্যালারি সম্পাদনা' : 'নতুন PDF / বই / লেকচার শিট যোগ করুন', `
+      <form onsubmit="window.ehaV5SaveRichPdf(event, '${pdfId || ''}')" class="space-y-4">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-700">Product Type *</label>
+            <select name="productType" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option ${(p.productType||'PDF')==='PDF'?'selected':''}>PDF</option>
+              <option ${p.productType==='Lecture Sheet'?'selected':''}>Lecture Sheet</option>
+              <option ${p.productType==='Printed Book'?'selected':''}>Printed Book</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-slate-700">Category *</label>
+            <select name="category" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option ${(p.category||'PDF')==='PDF'?'selected':''}>PDF</option>
+              <option ${p.category==='স্টাডি রুটিন'?'selected':''}>স্টাডি রুটিন</option>
+              <option ${p.category==='ক্লাস নোটস'?'selected':''}>ক্লাস নোটস</option>
+              <option ${p.category==='পেশাগত ইংরেজি'?'selected':''}>পেশাগত ইংরেজি</option>
+              <option ${p.category==='Lecture Sheet'?'selected':''}>Lecture Sheet</option>
+              <option ${p.category==='Printed Book'?'selected':''}>Printed Book</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold">Name (শিরোনাম) *</label><input name="title" required value="${(p.title||p.name||'').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Name in English</label><input name="nameEn" value="${(p.nameEn||'').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div><label class="text-xs font-bold">Total Pages</label><input name="totalPages" type="number" value="${p.totalPages || 0}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Edition</label><input name="edition" value="${p.edition || '১ম সংস্করণ'}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Author</label><input name="author" value="${p.author || 'Hafez Kawsar'}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Status</label><select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option ${p.status!=='Draft'?'selected':''}>Publish</option><option ${p.status==='Draft'?'selected':''}>Draft</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div><label class="text-xs font-bold">Sale Price (৳) *</label><input name="price" type="number" required value="${p.price ?? 50}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Old/Cost Price (৳)</label><input name="oldPrice" type="number" value="${p.oldPrice ?? 0}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">Available Quantity</label><input name="qty" type="number" value="${p.qty ?? 1000}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        </div>
+        <div><label class="text-xs font-bold">Short Description (কার্ডে দেখাবে)</label><input name="shortDesc" value="${(p.shortDesc||p.desc||'').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="text-xs font-bold">Full Description</label><textarea name="fullDesc" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${p.fullDesc||''}</textarea></div>
+
+        <!-- Media Gallery & Bracketed Aspect Ratios -->
+        <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <div class="font-bold text-sm text-slate-900">মিডিয়া গ্যালারি ও প্রিভিউ পেজ আপলোড</div>
+          <div>
+            <label class="text-xs font-bold text-slate-800">কভার থাম্বনেইল <span class="text-blue-700">(রেশিও: 3:4 • 600×800px Portrait)</span></label>
+            <div class="flex items-center gap-3 mt-1.5">
+              <input type="file" accept="image/*" onchange="window.ehaV5PickCover(event)" class="text-xs" />
+              <input id="eha-v5-cover-url" name="coverUrl" value="${(p.cover||p.image||'').startsWith('data:')?'':(p.cover||p.image||'')}" placeholder="অথবা ছবির লিংক পেস্ট করুন..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+          </div>
+          <div class="pt-2 border-t border-blue-200/70">
+            <label class="text-xs font-bold text-slate-800">একটু পড়ুন — প্রিভিউ পেজসমূহ (সর্বোচ্চ ১০টি ছবি) <span class="text-blue-700">(রেশিও: A4 বা 3:4 • 600×850px)</span></label>
+            <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+              <input type="file" accept="image/*" multiple onchange="window.ehaV5PickPreviews(event)" class="text-xs" />
+            </div>
+            <div id="eha-v5-prev-strip" class="flex flex-wrap gap-2 mt-2">
+              ${previews.map((img, i) => `<div class="relative w-14 h-18 rounded border overflow-hidden"><img src="${img}" class="w-14 h-18 object-cover"/><button type="button" onclick="window._v5PdfPreviews.splice(${i},1);this.parentElement.remove()" class="absolute top-0 right-0 bg-red-600 text-white text-[10px] px-1">×</button></div>`).join('')}
+            </div>
+          </div>
+          <div class="pt-2 border-t border-blue-200/70">
+            <label class="text-xs font-bold text-slate-800">মূল PDF ফাইলের ডাউনলোড লিংক (Google Drive / Vercel Blob / URL)</label>
+            <input name="fileUrl" value="${p.fileUrl || ''}" placeholder="https://..." class="w-full mt-1 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.ehaV5CloseModal()" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">Save (Publish)</button>
+        </div>
+      </form>`, '54rem');
+  };
+
+  window.ehaV5PickCover = function(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { window._v5PdfCover = r.result; toast('✓ কভার ছবি নির্বাচিত হয়েছে', 'success'); };
+    r.readAsDataURL(f);
+  };
+  window.ehaV5PickPreviews = function(e) {
+    const files = Array.from(e.target.files || []).slice(0, 10);
+    files.forEach(f => {
+      const r = new FileReader();
+      r.onload = () => {
+        window._v5PdfPreviews = window._v5PdfPreviews || [];
+        if (window._v5PdfPreviews.length < 10) {
+          window._v5PdfPreviews.push(r.result);
+          const strip = document.getElementById('eha-v5-prev-strip');
+          if (strip) {
+            const idx = window._v5PdfPreviews.length - 1;
+            const d = document.createElement('div');
+            d.className = 'relative w-14 h-18 rounded border overflow-hidden';
+            d.innerHTML = `<img src="${r.result}" class="w-14 h-18 object-cover"/><button type="button" onclick="window._v5PdfPreviews.splice(${idx},1);this.parentElement.remove()" class="absolute top-0 right-0 bg-red-600 text-white text-[10px] px-1">×</button>`;
+            strip.appendChild(d);
+          }
+        }
+      };
+      r.readAsDataURL(f);
+    });
+  };
+  window.ehaV5SaveRichPdf = function(e, pdfId) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const list = readLS('eha_pdfs', []);
+    const cover = window._v5PdfCover || f.get('coverUrl') || '';
+    const item = {
+      id: pdfId || ('pdf-' + Date.now()),
+      productType: f.get('productType'),
+      category: f.get('category'),
+      title: f.get('title'),
+      name: f.get('title'),
+      nameEn: f.get('nameEn'),
+      totalPages: Number(f.get('totalPages') || 0),
+      edition: f.get('edition'),
+      author: f.get('author'),
+      status: f.get('status'),
+      price: Number(f.get('price') || 0),
+      oldPrice: Number(f.get('oldPrice') || 0),
+      qty: Number(f.get('qty') || 1000),
+      shortDesc: f.get('shortDesc'),
+      desc: f.get('shortDesc'),
+      fullDesc: f.get('fullDesc'),
+      cover, image: cover,
+      previewImages: window._v5PdfPreviews || [],
+      previewPages: (window._v5PdfPreviews || []).length,
+      fileUrl: f.get('fileUrl')
+    };
+    const idx = list.findIndex(x => x.id === item.id);
+    if (idx >= 0) list[idx] = { ...list[idx], ...item };
+    else list.unshift(item);
+    writeLS('eha_pdfs', list);
+    sync(); closeModal();
+    if (typeof window.state !== 'undefined' && Array.isArray(window.state.pdfs)) {
+      window.state.pdfs = list;
+    }
+    if (typeof window.renderMain === 'function') window.renderMain();
+    toast('✓ PDF ও মিডিয়া গ্যালারি সফলভাবে সংরক্ষিত হয়েছে!', 'success');
+  };
+
+  // Override native PDF modal trigger so editing/adding PDFs opens the rich Product & Media Gallery modal!
+  window.openPdfFormModal = function(id) { window.ehaV5OpenRichPdfModal(id); };
+
+  // =========================================================================
+  // 3. ADD "কেন English Hujur Academy?" (4 Skill Cards) EDITOR INTO CMS SECTIONS
+  // =========================================================================
+  const origCms = window.renderV3CmsSections;
+  window.renderV3CmsSections = function() {
+    if (typeof origCms === 'function') origCms();
+    const main = document.getElementById('admin-main');
+    if (!main || document.getElementById('eha-v5-why-editor')) return;
+    const hs = readLS('eha_home_sections', {});
+    const cards = Array.isArray(hs.whyCards) && hs.whyCards.length ? hs.whyCards : [
+      { title: 'Listening (শোনা)', desc: '' },
+      { title: 'Speaking (বলা)', desc: '' },
+      { title: 'Reading (পড়া)', desc: '' },
+      { title: 'Writing (লেখা)', desc: '' }
+    ];
+    const div = document.createElement('div');
+    div.id = 'eha-v5-why-editor';
+    div.className = 'mt-6';
+    div.innerHTML = `
+      <form onsubmit="window.ehaV5SaveWhyCards(event)" class="glass-card rounded-2xl p-5 space-y-4 border border-slate-200">
+        <h2 class="text-lg font-bold text-slate-900">৩. "কেন English Hujur Academy?" (Listening / Speaking / Reading / Writing)</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          ${cards.map((c, i) => `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="text-xs font-bold text-blue-700">কার্ড ${i+1}</div>
+              <input name="t${i}" value="${(c.title||'').replace(/"/g,'&quot;')}" placeholder="শিরোনাম" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
+              <textarea name="d${i}" rows="2" placeholder="সংক্ষিপ্ত বিবরণ..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">${c.desc||''}</textarea>
+            </div>`).join('')}
+        </div>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">✓ এই ৪টি কার্ড সেভ করুন</button>
+      </form>`;
+    main.appendChild(div);
+  };
+  window.ehaV5SaveWhyCards = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const hs = readLS('eha_home_sections', {});
+    hs.whyCards = [0,1,2,3].map(i => ({ title: f.get('t'+i), desc: f.get('d'+i) }));
+    writeLS('eha_home_sections', hs); sync();
+    toast('✓ "কেন English Hujur Academy?" কার্ডগুলো লাইভ আপডেট হয়েছে!', 'success');
+  };
+
+  // =========================================================================
+  // 4. AUTOMATIC BRACKETED IMAGE RATIOS EVERYWHERE IN ADMIN
+  // =========================================================================
+  function injectBracketedRatios() {
+    document.querySelectorAll('label').forEach(lbl => {
+      if (lbl.dataset.ehaRatioTagged) return;
+      const t = lbl.textContent || '';
+      if (t.includes('(') && (t.includes('রেশিও') || t.includes('px'))) { lbl.dataset.ehaRatioTagged = '1'; return; }
+      if (t.includes('কভার') || t.includes('বইয়ের কভার')) {
+        lbl.insertAdjacentHTML('beforeend', ' <span class="text-blue-700 font-bold">(3:4 • 600×800px)</span>');
+        lbl.dataset.ehaRatioTagged = '1';
+      } else if (t.includes('থাম্বনেইল') && !t.includes('PDF')) {
+        lbl.insertAdjacentHTML('beforeend', ' <span class="text-blue-700 font-bold">(16:9 • 1280×720px)</span>');
+        lbl.dataset.ehaRatioTagged = '1';
+      }
+    });
+  }
+  const robs = new MutationObserver(injectBracketedRatios);
+  if (document.body) robs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectBracketedRatios, 250);
+})();
+</script>
+
+
+<script id="eha-admin-v6">
+(function() {
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; } }
+  function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function sync() { if (typeof window.ehaBroadcastSync === 'function') window.ehaBroadcastSync(); }
+  function toast(m) { if (typeof window.showToast === 'function') window.showToast(m, 'success'); }
+
+  // Seed default 3 books if only 1 or none exist
+  const curBooks = readLS('eha_books', []);
+  if (!Array.isArray(curBooks) || curBooks.length === 0) {
+    writeLS('eha_books', [
+      { id: 'book-spoken-1', title: 'SPOKEN ENGLISH — ফুল ভিডিও কোর্স', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 500, deliveryNote: 'সারা বাংলাদেশে ফ্রি ডেলিভারি', coverImage: '', description: 'ইংরেজি বুঝি, কিন্তু বলতে গেলে আটকে যাই — সহজ বাংলা ব্যাখ্যা ও উদাহরণের মাধ্যমে ইংরেজি বাক্য তৈরির পূর্ণাঙ্গ গাইড।' },
+      { id: 'book-reading-2', title: 'সহজ বাংলায় ইংরেজি রিডিং গাইড (আসছে)', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 450, deliveryNote: 'অ্যাডমিন থেকে এডিটযোগ্য', coverImage: '', description: 'অক্ষরের সাউন্ড, ফনিক্স ও উচ্চারণ শেখার সহজ বই।' },
+      { id: 'book-vocab-3', title: 'দৈনন্দিন স্পোকেন ভোকাবুলারি হ্যান্ডবুক (আসছে)', author: 'Hafez Kawsar (কাওসার আল মামুন)', price: 350, deliveryNote: 'অ্যাডমিন থেকে এডিটযোগ্য', coverImage: '', description: 'প্রতিদিনের কথোপকথনে সবচেয়ে বেশি ব্যবহৃত শব্দ ও বাক্যের সংকলন।' }
+    ]);
+  }
+
+  window.renderV6FullSiteEditor = function() {
+    const main = document.getElementById('admin-main');
+    if (!main) return;
+    const cms = readLS('eha_full_cms', {});
+    const vip = readLS('eha_vip_config', { title: '', subtitle: '', packages: [] });
+    const books = readLS('eha_books', []);
+    main.innerHTML = `
+      <div class="space-y-6 fade-in">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">সম্পূর্ণ ওয়েবসাইট কন্টেন্ট এডিটর (প্রতিটি অংশ)</h1>
+          <p class="text-xs text-slate-600">হোমপেজ, বাটন লিংক, প্রবাসী ১-টু-১ ব্যান্ড, ধাপে ধাপে শিখুন, CTA ব্যানার, মিশন ও ভিশন, VIP পেজ এবং একাধিক বই—সবকিছু এখান থেকেই সেভ করলেই সাথে সাথে লাইভ আপডেট হবে।</p>
+        </div>
+
+        <!-- 1. FULL HOMEPAGE TEXTS, BUTTONS & LINKS -->
+        <form onsubmit="window.ehaV6SaveFullCms(event)" class="glass-card rounded-2xl p-5 space-y-4 border border-slate-200">
+          <h2 class="text-lg font-bold text-blue-700">১. হোমপেজ হিরো, বাটন লিংক ও সকল সেকশন শিরোনাম</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2"><label class="text-xs font-bold">হিরো মূল শিরোনাম</label><input name="heroTitle" value="${(cms.heroTitle||'ইংরেজির ভয় দূর করুন, আত্মবিশ্বাসের সাথে কথা বলুন').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="sm:col-span-2"><label class="text-xs font-bold">হিরো সাবটাইটেল / বিবরণ</label><textarea name="heroSubtitle" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${cms.heroSubtitle||''}</textarea></div>
+            <div><label class="text-xs font-bold">বাটন ১ টেক্সট</label><input name="heroBtn1Text" value="${(cms.heroBtn1Text||'কোর্সগুলো দেখুন').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">বাটন ১ লিংক (রুট বা https:// URL)</label><input name="heroBtn1Url" value="${cms.heroBtn1Url||'courses'}" placeholder="courses অথবা https://..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">বাটন ২ টেক্সট</label><input name="heroBtn2Text" value="${(cms.heroBtn2Text||'ব্যক্তিগত কোচিং নিন').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">বাটন ২ লিংক (রুট বা https:// URL)</label><input name="heroBtn2Url" value="${cms.heroBtn2Url||'coaching'}" placeholder="coaching অথবা https://..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">"কেন English Hujur Academy?" শিরোনাম</label><input name="whyHeading" value="${(cms.whyHeading||'কেন English Hujur Academy?').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">"আমাদের জনপ্রিয় কোর্সসমূহ" শিরোনাম</label><input name="coursesHeading" value="${(cms.coursesHeading||'আমাদের জনপ্রিয় কোর্সসমূহ').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">"ধাপে ধাপে যেভাবে শিখবেন" শিরোনাম</label><input name="stepsHeading" value="${(cms.stepsHeading||'ধাপে ধাপে যেভাবে শিখবেন').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">"পেইড পিডিএফ ও স্টাডি ম্যাটেরিয়ালস" শিরোনাম</label><input name="pdfHeading" value="${(cms.pdfHeading||'পেইড পিডিএফ ও স্টাডি ম্যাটেরিয়ালস').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">"শিক্ষার্থীদের অভিজ্ঞতা" শিরোনাম</label><input name="reviewsHeading" value="${(cms.reviewsHeading||'শিক্ষার্থীদের অভিজ্ঞতা').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">"মিশন ও ভিশন" শিরোনাম</label><input name="missionHeading" value="${(cms.missionHeading||'English Hujur Academy-র মিশন ও ভিশন').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="sm:col-span-2"><label class="text-xs font-bold">"আজই শুরু করুন..." (CTA ব্যানার শিরোনাম)</label><input name="ctaTitle" value="${(cms.ctaTitle||'আজই শুরু করুন আপনার ইংরেজি শেখার নতুন অধ্যায়').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">✓ সাথে সাথে ওয়েবসাইটে আপডেট করুন</button>
+        </form>
+
+        <!-- 2. MULTI-BOOK CATALOG MANAGER -->
+        <div class="glass-card rounded-2xl p-5 space-y-4 border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-blue-700">২. একাধিক বই ম্যানেজার (মোট বই: ${books.length}টি)</h2>
+              <p class="text-xs text-slate-600">কভার ছবির রেশিও: <strong>(3:4 • 600×800px Portrait)</strong></p>
+            </div>
+            <button type="button" onclick="window.ehaV6OpenBookModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ নতুন বই যোগ করুন</button>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${books.map((b, i) => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm text-slate-900">${b.title}</div>
+                  <div class="text-xs text-slate-500">${b.author || 'Hafez Kawsar'} • <strong class="text-blue-700">৳${b.price}</strong></div>
+                  <div class="text-[11px] text-slate-600 mt-1 line-clamp-2">${b.description||''}</div>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="window.ehaV6OpenBookModal(${i})" class="flex-1 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">এডিট</button>
+                  <button type="button" onclick="window.ehaV6DeleteBook(${i})" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold">✕</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+
+        <!-- 3. FULL VIP 1-TO-1 PAGE EDITOR -->
+        <form onsubmit="window.ehaV6SaveVip(event)" class="glass-card rounded-2xl p-5 space-y-3 border border-slate-200">
+          <h2 class="text-lg font-bold text-blue-700">৩. ওয়ান-টু-ওয়ান VIP পেজ (সম্পূর্ণ কন্ট্রোল)</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2"><label class="text-xs font-bold">VIP হিরো শিরোনাম</label><input name="title" value="${(vip.title||'').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="sm:col-span-2"><label class="text-xs font-bold">VIP সাবটাইটেল</label><textarea name="subtitle" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${vip.subtitle||''}</textarea></div>
+            <div><label class="text-xs font-bold">VIP ভিডিও লিংক (যেকোনো প্ল্যাটফর্ম)</label><input name="videoUrl" value="${vip.videoUrl||''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="text-xs font-bold">VIP থাম্বনেইল <span class="text-blue-700">(16:9 • 1280×720px)</span></label><input name="videoThumb" value="${vip.videoThumb||''}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">✓ VIP পেজ আপডেট করুন</button>
+        </form>
+      </div>`;
+  };
+
+  window.ehaV6SaveFullCms = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const cms = Object.fromEntries(f.entries());
+    writeLS('eha_full_cms', cms);
+    sync();
+    toast('✓ সম্পূর্ণ ওয়েবসাইট কন্টেন্ট সাথে সাথে লাইভ আপডেট হয়েছে!');
+  };
+  window.ehaV6SaveVip = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const vip = readLS('eha_vip_config', {});
+    vip.title = f.get('title'); vip.subtitle = f.get('subtitle');
+    vip.videoUrl = f.get('videoUrl'); vip.videoThumb = f.get('videoThumb');
+    writeLS('eha_vip_config', vip);
+    sync();
+    toast('✓ VIP ১-টু-১ পেজ লাইভ আপডেট হয়েছে!');
+  };
+  window.ehaV6OpenBookModal = function(idx) {
+    const books = readLS('eha_books', []);
+    const b = idx !== undefined ? (books[idx] || {}) : {};
+    const root = document.getElementById('modal-root');
+    const mc = document.getElementById('modal-content');
+    if (!root || !mc) return;
+    mc.innerHTML = `<div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-2"><h3 class="font-bold text-lg text-slate-900">${idx!==undefined?'বই সম্পাদনা':'নতুন বই যোগ করুন'}</h3><button type="button" onclick="document.getElementById('modal-root').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>
+      <form onsubmit="window.ehaV6SaveBook(event, ${idx!==undefined?idx:-1})" class="space-y-3">
+        <div><label class="text-xs font-bold">বইয়ের নাম *</label><input name="title" required value="${(b.title||'').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="text-xs font-bold">লেখক</label><input name="author" value="${(b.author||'Hafez Kawsar (কাওসার আল মামুন)').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          <div><label class="text-xs font-bold">মূল্য (৳) *</label><input name="price" type="number" required value="${b.price??500}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        </div>
+        <div><label class="text-xs font-bold">ডেলিভারি নোট</label><input name="deliveryNote" value="${(b.deliveryNote||'সারা বাংলাদেশে ফ্রি ডেলিভারি').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="text-xs font-bold">কভার ছবির URL <span class="text-blue-700">(রেশিও: 3:4 • 600×800px)</span></label><input name="coverImage" value="${b.coverImage||''}" placeholder="https://..." class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="text-xs font-bold">বইয়ের বিবরণ</label><textarea name="description" rows="3" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">${b.description||''}</textarea></div>
+        <div class="flex justify-end gap-2"><button type="button" onclick="document.getElementById('modal-root').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold btn-secondary">বাতিল</button><button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">সংরক্ষণ</button></div>
+      </form></div>`;
+    root.classList.remove('hidden');
+  };
+  window.ehaV6SaveBook = function(e, idx) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const books = readLS('eha_books', []);
+    const item = { id: idx>=0 ? books[idx].id : ('book-'+Date.now()), title: f.get('title'), author: f.get('author'), price: Number(f.get('price')||0), deliveryNote: f.get('deliveryNote'), coverImage: f.get('coverImage'), description: f.get('description') };
+    if (idx>=0) books[idx] = item; else books.push(item);
+    writeLS('eha_books', books); sync();
+    document.getElementById('modal-root')?.classList.add('hidden');
+    window.renderV6FullSiteEditor();
+    toast('✓ বই সফলভাবে সংরক্ষিত ও ওয়েবসাইটে লাইভ আপডেট হয়েছে!');
+  };
+  window.ehaV6DeleteBook = function(idx) {
+    const books = readLS('eha_books', []);
+    books.splice(idx, 1);
+    writeLS('eha_books', books); sync();
+    window.renderV6FullSiteEditor();
+    toast('✓ বইটি সরানো হয়েছে');
+  };
+
+  // Add shortcut button inside V3 sidebar section
+  function injectV6Btn() {
+    const sec = document.getElementById('eha-v3-nav-section');
+    if (!sec || document.getElementById('eha-v6-full-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'eha-v6-full-btn';
+    btn.type = 'button';
+    btn.className = 'w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 transition';
+    btn.textContent = '🌐 সম্পূর্ণ ওয়েবসাইট এডিটর';
+    btn.onclick = () => window.renderV6FullSiteEditor();
+    sec.insertBefore(btn, sec.children[1] || null);
+  }
+  setTimeout(injectV6Btn, 320);
+  const obs = new MutationObserver(injectV6Btn);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
+
+<script id="eha-admin-v7">
+(function() {
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; } }
+  function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function sync() { if (typeof window.ehaBroadcastSync === 'function') window.ehaBroadcastSync(); }
+  function toast(m) { if (typeof window.showToast === 'function') window.showToast(m, 'success'); }
+
+  // A. Automatically inject "কিছু পেজ পড়ে দেখুন — প্রিভিউ পেজ / PDF আপলোড" directly inside the native Book modal!
+  function injectBookPreviewSection() {
+    const mc = document.getElementById('modal-content');
+    if (!mc) return;
+    const txt = mc.textContent || '';
+    if (!txt.includes('হার্ড কপি বই সম্পাদনা') && !txt.includes('নতুন বই যোগ')) return;
+    if (mc.querySelector('#eha-v7-book-preview-box')) return;
+
+    const box = document.createElement('div');
+    box.id = 'eha-v7-book-preview-box';
+    box.className = 'mt-3 p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5';
+    box.innerHTML = `
+      <div class="font-bold text-xs sm:text-sm text-blue-900">📖 বইয়ের কিছু পেজ পড়ে দেখুন (প্রিভিউ পেজ / PDF আপলোড)</div>
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold text-slate-700">একাধিক প্রিভিউ পেজের ছবি আপলোড করুন <span class="text-blue-700">(রেশিও: 3:4 বা A4 • 600×850px)</span></label>
+        <input id="eha-v7-book-prev-files" type="file" accept="image/*" multiple class="text-xs" />
+        <div id="eha-v7-book-prev-thumbs" class="flex flex-wrap gap-2 mt-1"></div>
+      </div>
+      <div class="space-y-1 pt-1.5 border-t border-blue-200/70">
+        <label class="block text-[11px] font-bold text-slate-700">অথবা প্রিভিউ PDF ফাইল আপলোড / লিংক দিন (ঐচ্ছিক)</label>
+        <div class="flex flex-wrap gap-2">
+          <input id="eha-v7-book-prev-pdf-url" type="text" placeholder="Google Drive / PDF URL পেস্ট করুন..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+        </div>
+      </div>`;
+
+    const footerBtns = mc.querySelector('.flex.justify-end, form > div:last-child');
+    if (footerBtns) footerBtns.parentElement.insertBefore(box, footerBtns);
+    else mc.appendChild(box);
+
+    const fileInp = box.querySelector('#eha-v7-book-prev-files');
+    fileInp.onchange = function(e) {
+      const files = Array.from(e.target.files || []).slice(0, 10);
+      window._v7BookPreviewPages = window._v7BookPreviewPages || [];
+      const strip = box.querySelector('#eha-v7-book-prev-thumbs');
+      files.forEach(f => {
+        const r = new FileReader();
+        r.onload = () => {
+          window._v7BookPreviewPages.push(r.result);
+          const d = document.createElement('img');
+          d.src = r.result;
+          d.className = 'w-12 h-16 object-cover rounded border border-blue-300 shadow-sm';
+          strip.appendChild(d);
+        };
+        r.readAsDataURL(f);
+      });
+      toast(`✓ ${files.length}টি প্রিভিউ পেজ যুক্ত হয়েছে!`);
+    };
+  }
+
+  // B. Full Marquee Animation & Popup Shape/Color Control Panel
+  window.renderV7OfferDesignControl = function() {
+    const main = document.getElementById('admin-main');
+    if (!main) return;
+    const b = readLS('eha_offer_bundle', {});
+    main.innerHTML = `
+      <div class="space-y-5 fade-in">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">টপ অফার বার (Marquee) ও পপআপ ডিজাইন কন্ট্রোল</h1>
+          <p class="text-xs text-slate-600">বন্ধ/চালু, স্ক্রলিং অ্যানিমেশন ON/OFF এবং পপআপের শেপ, রঙ ও লেখা সাথে সাথেই ওয়েবসাইটে পরিবর্তন হবে।</p>
+        </div>
+        <form onsubmit="window.ehaV7SaveOfferDesign(event)" class="glass-card rounded-2xl p-5 space-y-5 border border-slate-200">
+          <!-- Marquee Bar -->
+          <div class="space-y-3">
+            <h2 class="text-base font-bold text-blue-700">১. টপ স্ক্রলিং অফার বার (Marquee)</h2>
+            <div class="flex flex-wrap gap-5">
+              <label class="flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" name="marqueeEnabled" ${b.marqueeEnabled!==false?'checked':''} /> অফার বার চালু রাখুন (ON/OFF)
+              </label>
+              <label class="flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" name="marqueeAnimate" ${b.marqueeAnimate!==false?'checked':''} /> স্ক্রলিং অ্যানিমেশন চালু রাখুন
+              </label>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="text-xs font-bold">ব্যাকগ্রাউন্ড কালার</label><input name="barBgColor" type="color" value="${b.barBgColor||'#C81E1E'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">টেক্সট কালার</label><input name="barTextColor" type="color" value="${b.barTextColor||'#FFFFFF'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            </div>
+          </div>
+
+          <!-- Popup -->
+          <div class="space-y-3 pt-4 border-t border-slate-200">
+            <h2 class="text-base font-bold text-blue-700">২. অ্যানিমেটেড অফার পপআপ (শেপ ও কালার)</h2>
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
+              <input type="checkbox" name="popupEnabled" ${b.popupEnabled!==false?'checked':''} /> পপআপ চালু রাখুন (ON/OFF)
+            </label>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="text-xs font-bold">পপআপের শেপ (আকার)</label>
+                <select name="popupShape" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="rounded" ${(b.popupShape||'rounded')==='rounded'?'selected':''}>Rounded Card (গোল কোণা)</option>
+                  <option value="sharp" ${b.popupShape==='sharp'?'selected':''}>Sharp Box (চৌকো)</option>
+                  <option value="pill" ${b.popupShape==='pill'?'selected':''}>Extra Rounded (বেশি গোল)</option>
+                </select>
+              </div>
+              <div><label class="text-xs font-bold">ব্যাকগ্রাউন্ড কালার</label><input name="popupBgColor" type="color" value="${b.popupBgColor||'#FFFFFF'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">লেখার কালার</label><input name="popupTextColor" type="color" value="${b.popupTextColor||'#0F172A'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">বাটনের কালার</label><input name="popupBtnColor" type="color" value="${b.popupBtnColor||'#2563EB'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            </div>
+          </div>
+
+          <!-- Vidlify Tip -->
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>🎬 Vidlify ভিডিও এমবেড সাপোর্ট সক্রিয়:</strong> Vidlify-এর <code>&lt;&gt; এমবেড কপি করুন</code> বাটন থেকে পাওয়া সম্পূর্ণ <code>&lt;iframe ...&gt;</code> কোড বা সরাসরি লিংক যেকোনো কোর্স/হিরো/মিশন ভিডিও বক্সে পেস্ট করলেই ওয়েবসাইটে সাথে সাথে প্লে হবে।
+          </div>
+
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">✓ সেভ ও ওয়েবসাইটে তাৎক্ষণিক আপডেট করুন</button>
+        </form>
+      </div>`;
+  };
+
+  window.ehaV7SaveOfferDesign = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const b = readLS('eha_offer_bundle', {});
+    b.marqueeEnabled = !!f.get('marqueeEnabled');
+    b.marqueeAnimate = !!f.get('marqueeAnimate');
+    b.barBgColor = f.get('barBgColor');
+    b.barTextColor = f.get('barTextColor');
+    b.popupEnabled = !!f.get('popupEnabled');
+    b.popupShape = f.get('popupShape');
+    b.popupBgColor = f.get('popupBgColor');
+    b.popupTextColor = f.get('popupTextColor');
+    b.popupBtnColor = f.get('popupBtnColor');
+    writeLS('eha_offer_bundle', b);
+    sync();
+    toast('✓ অফার বার ও পপআপের ডিজাইন সাথে সাথে লাইভ আপডেট হয়েছে!');
+  };
+
+  // Add sidebar button for Offer Bar & Popup Shape Control
+  function injectV7Btn() {
+    const sec = document.getElementById('eha-v3-nav-section');
+    if (!sec || document.getElementById('eha-v7-offer-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'eha-v7-offer-btn';
+    btn.type = 'button';
+    btn.className = 'w-full text-left flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-blue-50 hover:text-blue-700 transition';
+    btn.textContent = '✨ অফার বার ও পপআপ ডিজাইন';
+    btn.onclick = () => window.renderV7OfferDesignControl();
+    sec.appendChild(btn);
+  }
+
+  const obs = new MutationObserver(() => { injectBookPreviewSection(); injectV7Btn(); });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectV7Btn, 350);
+})();
+</script>
+
+
+<script id="eha-admin-v8">
+(function() {
+  function readLS(k, fb) { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) ?? fb) : fb; } catch (e) { return fb; } }
+  function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function sync() { if (typeof window.ehaBroadcastSync === 'function') window.ehaBroadcastSync(); }
+  function toast(m) { if (typeof window.showToast === 'function') window.showToast(m, 'success'); }
+
+  window.renderV7OfferDesignControl = function() {
+    const main = document.getElementById('admin-main');
+    if (!main) return;
+    const b = readLS('eha_offer_bundle', {});
+    main.innerHTML = `
+      <div class="space-y-5 fade-in">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">অফার বার (লাল + নীল) ও পপআপ ডিজাইন কন্ট্রোল</h1>
+          <p class="text-xs text-slate-600">লাল মার্কিউ বার, নীল কাউন্টডাউন বার ও অফার পপআপের শেপ, রঙ, ফন্ট, লেখা ও ON/OFF — সবকিছু সাথে সাথেই ওয়েবসাইটে পরিবর্তন হবে।</p>
+        </div>
+        <form onsubmit="window.ehaV8SaveOfferDesign(event)" class="glass-card rounded-2xl p-5 space-y-6 border border-slate-200">
+          <!-- 1. Red Marquee Bar -->
+          <div class="space-y-3">
+            <h2 class="text-base font-bold text-red-700">১. উপরের লাল স্ক্রলিং অফার বার (Marquee)</h2>
+            <div class="flex flex-wrap gap-5">
+              <label class="flex items-center gap-2 text-sm font-bold text-slate-800"><input type="checkbox" name="marqueeEnabled" ${b.marqueeEnabled!==false?'checked':''} /> লাল বার চালু রাখুন</label>
+              <label class="flex items-center gap-2 text-sm font-bold text-slate-800"><input type="checkbox" name="marqueeAnimate" ${b.marqueeAnimate!==false?'checked':''} /> স্ক্রলিং অ্যানিমেশন চালু</label>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="text-xs font-bold">ব্যাকগ্রাউন্ড কালার</label><input name="barBgColor" type="color" value="${b.barBgColor||'#991B1B'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">টেক্সট কালার</label><input name="barTextColor" type="color" value="${b.barTextColor||'#FFFFFF'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            </div>
+          </div>
+
+          <!-- 2. Blue Countdown Strip -->
+          <div class="space-y-3 pt-4 border-t border-slate-200">
+            <h2 class="text-base font-bold text-blue-700">২. নীল কাউন্টডাউন বার ("নতুন ব্যাচে ভর্তি চলছে!")</h2>
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-800"><input type="checkbox" name="blueBarEnabled" ${b.blueBarEnabled!==false?'checked':''} /> নীল কাউন্টডাউন বার চালু রাখুন</label>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-1"><label class="text-xs font-bold">ব্যাকগ্রাউন্ড কালার</label><input name="blueBarBgColor" type="color" value="${b.blueBarBgColor||'#1E40AF'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div class="sm:col-span-1"><label class="text-xs font-bold">টেক্সট কালার</label><input name="blueBarTextColor" type="color" value="${b.blueBarTextColor||'#FFFFFF'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div class="sm:col-span-1"><label class="text-xs font-bold">লেখা (টেক্সট)</label><input name="blueBarText" value="${(b.blueBarText||'নতুন ব্যাচে ভর্তি চলছে! বিশেষ ছাড় শেষ হতে বাকি:').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" /></div>
+            </div>
+          </div>
+
+          <!-- 3. Full Offer Popup Customization -->
+          <div class="space-y-3 pt-4 border-t border-slate-200">
+            <h2 class="text-base font-bold text-amber-700">৩. অ্যানিমেটেড অফার পপআপ (সম্পূর্ণ শেপ, কালার, ফন্ট ও টেক্সট)</h2>
+            <label class="flex items-center gap-2 text-sm font-bold text-slate-800"><input type="checkbox" name="popupEnabled" ${b.popupEnabled!==false?'checked':''} /> পপআপ চালু রাখুন (ON/OFF)</label>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div><label class="text-xs font-bold">পপআপ শিরোনাম</label><input name="popupTitle" value="${(b.popupTitle||'সীমিত সময়ের অফার!').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+              <div><label class="text-xs font-bold">বাটনের লেখা</label><input name="popupBtnText" value="${(b.popupBtnText||'এনরোল করুন').replace(/"/g,'&quot;')}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+              <div>
+                <label class="text-xs font-bold">পপআপ ফন্ট</label>
+                <select name="popupFont" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="tinos" ${(b.popupFont||'tinos')==='tinos'?'selected':''}>Tinos + Noto Serif Bengali</option>
+                  <option value="hind" ${b.popupFont==='hind'?'selected':''}>Hind Siliguri</option>
+                  <option value="tiro" ${b.popupFont==='tiro'?'selected':''}>Tiro Bangla</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold">পপআপের শেপ (আকার)</label>
+                <select name="popupShape" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="rounded" ${(b.popupShape||'rounded')==='rounded'?'selected':''}>Rounded Card (গোল কোণা)</option>
+                  <option value="sharp" ${b.popupShape==='sharp'?'selected':''}>Sharp Box (চৌকো)</option>
+                  <option value="pill" ${b.popupShape==='pill'?'selected':''}>Extra Rounded (বেশি গোল)</option>
+                </select>
+              </div>
+              <div><label class="text-xs font-bold">পপআপ ব্যাকগ্রাউন্ড কালার</label><input name="popupBgColor" type="color" value="${b.popupBgColor||'#FFF4E5'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">বর্ডার কালার</label><input name="popupBorderColor" type="color" value="${b.popupBorderColor||'#F59E0B'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">শিরোনাম ও দামের কালার</label><input name="popupTextColor" type="color" value="${b.popupTextColor||'#9A3412'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">কাউন্টডাউন বক্স কালার</label><input name="popupTimerBgColor" type="color" value="${b.popupTimerBgColor||'#9A3412'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+              <div><label class="text-xs font-bold">বাটনের কালার</label><input name="popupBtnColor" type="color" value="${b.popupBtnColor||'#2563EB'}" class="w-full mt-1 h-10 rounded-xl border border-slate-300" /></div>
+            </div>
+          </div>
+
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow">✓ সেভ ও ওয়েবসাইটে তাৎক্ষণিক আপডেট করুন</button>
+        </form>
+      </div>`;
+  };
+
+  window.ehaV8SaveOfferDesign = function(e) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const b = readLS('eha_offer_bundle', {});
+    b.marqueeEnabled = !!f.get('marqueeEnabled');
+    b.marqueeAnimate = !!f.get('marqueeAnimate');
+    b.barBgColor = f.get('barBgColor');
+    b.barTextColor = f.get('barTextColor');
+    b.blueBarEnabled = !!f.get('blueBarEnabled');
+    b.blueBarBgColor = f.get('blueBarBgColor');
+    b.blueBarTextColor = f.get('blueBarTextColor');
+    b.blueBarText = f.get('blueBarText');
+    b.popupEnabled = !!f.get('popupEnabled');
+    b.popupTitle = f.get('popupTitle');
+    b.popupBtnText = f.get('popupBtnText');
+    b.popupFont = f.get('popupFont');
+    b.popupShape = f.get('popupShape');
+    b.popupBgColor = f.get('popupBgColor');
+    b.popupBorderColor = f.get('popupBorderColor');
+    b.popupTextColor = f.get('popupTextColor');
+    b.popupTimerBgColor = f.get('popupTimerBgColor');
+    b.popupBtnColor = f.get('popupBtnColor');
+    writeLS('eha_offer_bundle', b);
+    sync();
+    toast('✓ V8 অফার বার ও পপআপের সব ডিজাইন সাথে সাথে লাইভ আপডেট হয়েছে!');
+  };
+})();
+</script>
+
+
+<script id="eha-admin-v9">
+(function() {
+  // Fast helper: convert chosen local image file to compressed DataURL & write straight into target input + live preview
+  window.ehaV9AttachFileUpload = function(inputEl, ratioLabel) {
+    if (!inputEl || inputEl.dataset.ehaV9Uploader) return;
+    inputEl.dataset.ehaV9Uploader = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'mt-1.5 flex items-center gap-2 flex-wrap';
+
+    const fileInp = document.createElement('input');
+    fileInp.type = 'file';
+    fileInp.accept = 'image/*';
+    fileInp.className = 'hidden';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm transition';
+    btn.textContent = '📁 ছবি/থাম্বনেইল আপলোড';
+    btn.onclick = () => fileInp.click();
+
+    const preview = document.createElement('img');
+    preview.className = 'w-14 h-9 object-cover rounded-md border border-slate-300 bg-slate-100';
+    if (inputEl.value && (inputEl.value.startsWith('http') || inputEl.value.startsWith('data:'))) {
+      preview.src = inputEl.value;
+    } else {
+      preview.style.display = 'none';
+    }
+
+    const hint = document.createElement('span');
+    hint.className = 'text-[10px] text-blue-700 font-bold';
+    hint.textContent = ratioLabel || '(16:9 • 1280×720px)';
+
+    fileInp.onchange = function(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        inputEl.value = reader.result;
+        preview.src = reader.result;
+        preview.style.display = 'block';
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+        if (typeof window.showToast === 'function') window.showToast('✓ ছবিটি সফলভাবে আপলোড হয়েছে — এখন সেভ করুন!', 'success');
+      };
+      reader.readAsDataURL(f);
+    };
+
+    inputEl.addEventListener('input', () => {
+      if (inputEl.value && (inputEl.value.startsWith('http') || inputEl.value.startsWith('data:'))) {
+        preview.src = inputEl.value;
+        preview.style.display = 'block';
+      }
+    });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(fileInp);
+    wrap.appendChild(preview);
+    wrap.appendChild(hint);
+    inputEl.insertAdjacentElement('afterend', wrap);
+  };
+
+  // Debounced fast scan — zero lag on clicks!
+  let scanTimer = null;
+  function scanAndEnhanceInputs() {
+    clearTimeout(scanTimer);
+    scanTimer = setTimeout(() => {
+      const root = document.getElementById('admin-main') || document.body;
+      const selectors = [
+        'input[name="heroVideoThumb"]',
+        'input[name="missionVideoThumb"]',
+        'input[name="videoThumb"]',
+        'input[name="logoUrl"]',
+        'input[name="coverImage"]',
+        'input[name="avatar"]',
+        'input[name="popupImage"]',
+        'input[placeholder*="থাম্বনেইল"]',
+        'input[placeholder*="লোগো"]',
+        'input[placeholder*="কভার"]'
+      ];
+      root.querySelectorAll(selectors.join(',')).forEach(inp => {
+        if (inp.type === 'file' || inp.dataset.ehaV9Uploader) return;
+        const nm = (inp.name || '').toLowerCase();
+        const isCover = nm.includes('cover') || (inp.placeholder||'').includes('কভার');
+        const isLogo = nm.includes('logo') || nm.includes('avatar');
+        const ratio = isCover ? '(3:4 • 600×800px)' : (isLogo ? '(1:1 • 300×300px)' : '(16:9 • 1280×720px)');
+        window.ehaV9AttachFileUpload(inp, ratio);
+      });
+    }, 90);
+  }
+
+  const fastObs = new MutationObserver(scanAndEnhanceInputs);
+  if (document.body) fastObs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(scanAndEnhanceInputs, 200);
+
+  // Add optional Popup Image Banner upload field inside Offer Bar & Popup Design panel
+  const origOffer = window.renderV7OfferDesignControl;
+  window.renderV7OfferDesignControl = function() {
+    if (typeof origOffer === 'function') origOffer();
+    const form = document.querySelector('#admin-main form');
+    if (!form || form.querySelector('#eha-v9-popup-img-wrap')) return;
+    let b = {};
+    try { b = JSON.parse(localStorage.getItem('eha_offer_bundle') || '{}') || {}; } catch (e) {}
+    const div = document.createElement('div');
+    div.id = 'eha-v9-popup-img-wrap';
+    div.className = 'pt-3 border-t border-slate-200 space-y-2';
+    div.innerHTML = `<label class="text-xs font-bold text-slate-800">পপআপ ব্যানার / অফার ছবি (ঐচ্ছিক)</label>
+      <input name="popupImage" value="${b.popupImage || ''}" placeholder="ছবির লিংক দিন অথবা নিচের বাটনে ক্লিক করে আপলোড করুন..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />`;
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) form.insertBefore(div, btn);
+    else form.appendChild(div);
+    scanAndEnhanceInputs();
+  };
+
+  // Persist popupImage cleanly on save
+  const origSaveOffer = window.ehaV8SaveOfferDesign;
+  window.ehaV8SaveOfferDesign = function(e) {
+    const f = new FormData(e.target);
+    const popupImage = f.get('popupImage') || '';
+    if (typeof origSaveOffer === 'function') origSaveOffer(e);
+    try {
+      const b = JSON.parse(localStorage.getItem('eha_offer_bundle') || '{}') || {};
+      b.popupImage = popupImage;
+      localStorage.setItem('eha_offer_bundle', JSON.stringify(b));
+      if (typeof window.ehaBroadcastSync === 'function') window.ehaBroadcastSync();
+    } catch (err) {}
+  };
 })();
 </script>
 
