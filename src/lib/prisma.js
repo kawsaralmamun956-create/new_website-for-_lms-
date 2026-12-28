@@ -1,9 +1,24 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from "@prisma/client";
 
-// Next.js dev সার্ভারে বারবার নতুন কানেকশন না খোলার জন্য একটি শেয়ার্ড ইন্সট্যান্স
+const connectionString =
+  process.env.STORAGE_DATABASE_URL ||
+  process.env.STORAGE_POSTGRES_URL ||
+  process.env.DATABASE_URL ||
+  process.env.DATABASE_URL_POOLED ||
+  process.env.POSTGRES_URL ||
+  process.env.NEON_DATABASE_URL ||
+  process.env.DATABASE_URL_UNPOOLED;
+
+if (connectionString && !process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = connectionString;
+}
+
 const globalForPrisma = globalThis;
 
 export const prisma =
-  globalForPrisma.__ehaPrisma || new PrismaClient({ log: ['error'] });
+  globalForPrisma.__ehaPrisma ||
+  new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+  });
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.__ehaPrisma = prisma;
+if (process.env.NODE_ENV !== "production") globalForPrisma.__ehaPrisma = prisma;
